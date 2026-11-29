@@ -1,0 +1,21 @@
+\chapter{Conclusion}
+\label{chap:conclusion}
+
+\section{Summary of Findings}
+
+This capstone delivered a reproducible helmet and color compliance pipeline linking an auxiliary two-class study (\textbf{Proposed V1} on SHWD and zero-shot HHW) with our primary five-class benchmark (\textbf{Proposed V2} on deduplicated GDUT-HWD), deployed inside \textbf{AEGIS-CCTV Edge VMS v3.0}. The verified results across Objectives \textbf{O1--O5} and Research Questions \textbf{RQ1--RQ4} are summarized below:
+
+\begin{enumerate}[leftmargin=1.8em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Clean Five-Class Data:} RGB-pixel SHA-256 hashing removed six exact cross-split duplicates from \texttt{trainval} while keeping all 1,587 official test images intact (3,168 clean images; 18,849 boxes), and locked \texttt{hsv\_h/s = 0} across 2,530 Stage 2 training images.
+  \item \textbf{Unified Baselines (B1, B2) vs.\ V2 A6:} Across 15 public Kaggle notebooks (\texttt{ce2a883e}, 48 matched hyperparameters), \textbf{V2 A6 (YOLO11s)} reaches \textbf{88.94\% / 58.08\%} test mAP (\textbf{9.48M} fused params, \textbf{15.207 ms} T4 FP32), surpassing \textbf{B1} ($+4.09 / +3.31$ pp) and \textbf{B2} ($+1.43 / +1.50$ pp unrounded; $-41.8\%$ params, $-32.1\%$ latency).
+  \item \textbf{Internal Ablation \& V1 Evidence:} \textbf{A1} (HardAug + \texttt{mixup = 0.1}) peaked internally (\textbf{89.76\% / 59.08\%}), while pre-finetune audits exposed a $-5.49$ pp drop from replacing YOLO11s C2PSA. In three-seed \texttt{SHWD\_V1}, neck RepConv (V1 A2) reached \textbf{13.55 $\pm$ 0.23 ms} FP16 ($p = 0.0386$) and peak zero-shot HHW (\textbf{95.78\% / 56.48\%}, $4.7\times$ tighter SD).
+  \item \textbf{Edge Optimization \& VMS:} On RTX 3050 (\texttt{21866da3 $\to$ d422dd1d}), vectorized BiFormer, FP32-verified \nolinkurl{RepConv.switch_to_deploy()} ($-300,992$ params; $-13.8\%$ AMP), AMP FP16, and micro-batching ($N=4$) hit \textbf{143.7 FPS} isolated, \textbf{65.7 FPS} paired 1080p VMS + Re-ID, and 25 FPS SLA pass at $N \in \{1, 2\}$. The 6-container stack passed \textbf{141/141} local CPU \texttt{pytest} (\textbf{84/85} CI) and sustained \textbf{501.1 / 260.8 RPS} at $0.0\%$ error.
+\end{enumerate}
+
+\section{Contributions and Reflections on the Project}
+
+Four concrete deliverables are packaged: (1) a 15-notebook five-class Kaggle suite (\texttt{ce2a883e}) and isolated three-seed \texttt{SHWD\_V1/} archive; (2) matched B1/B2 reproductions with transfer-shock and bare-head audits; (3) vectorized BiFormer and FP32-verified \nolinkurl{RepConv.switch_to_deploy()} deployment; and (4) the 6-microservice \textbf{AEGIS-CCTV Edge VMS v3.0} with PostgreSQL 16, Prometheus/Grafana, non-biometric Re-ID, and 141 automated tests. Reflecting on execution, integrating raw Kaggle checkpoints into a live edge stack demonstrated that rigorous dataset deduplication, function-preserving initialization checks, matched baseline recipes, and automated regression tests are essential for bridging offline accuracy benchmarks and reliable site deployment.
+
+\section{Limitations and Future Work}
+
+Five limitations guide future work: (1) \textbf{Multi-Seed GDUT \& Mixup:} run 3--5 seeds with uniform \texttt{mixup} and BiFormer appended after C2PSA; (2) \textbf{Small Bare-Head Recall:} pair $960\text{--}1280$ px ROI tiling and Active Learning (\nolinkurl{operator_feedback.jsonl}) with TensorRT FP16/INT8; (3) \textbf{OOD Headgear:} add civilian pith/motorcycle negatives to Stage 2; (4) \textbf{Security:} add JWT/RBAC, TLS ingress, and local-only alerting; and (5) \textbf{Field UAT/SUS:} run the 10-item SUS survey with $N \ge 10$ safety officers post-defense.
