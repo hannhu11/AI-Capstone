@@ -1,0 +1,20 @@
+\chapter{Conclusion}
+\label{chap:conclusion}
+
+\section{Summary of Findings}
+
+This project designed, evaluated, and deployed an end-to-end safety helmet and helmet-color monitoring pipeline spanning deduplicated dataset engineering, multi-backbone deep learning experimentation, and containerized edge surveillance (\textbf{AEGIS-CCTV Edge VMS v3.0}). Starting from an auxiliary two-class cross-domain study on SHWD and zero-shot HHW, the primary benchmark audited and cleaned GDUT-HWD by removing six exact cross-split pixel duplicates while preserving all 1,587 official test images, then applied hue- and saturation-locked offline augmentation to protect helmet color fidelity.
+
+Under an identical Stage 1 fine-tuning protocol across 15 public Kaggle notebooks, the proposed five-class YOLO11s A6 model achieved \textbf{88.94\% mAP@50} and \textbf{58.08\% mAP@50--95} with \textbf{9.48M} fused parameters and \textbf{15.207 ms} Tesla T4 FP32 latency, outperforming both reproduced baselines B1 (YOLO11n-DCRCF) and B2 (YOLOv8s-DWR-ASPP-NWD) in accuracy, bare-head sensitivity, and efficiency. At the same time, reporting the complete configuration matrix exposed that color-safe HardAug with online mixup (A1, \textbf{89.76\% mAP@50}) surpassed full A6 internally due to mixup asymmetry and the initialization drop caused by replacing C2PSA. On a local RTX 3050 GPU, vectorized BiFormer routing, verified \nolinkurl{RepConv.switch_to_deploy()} fusion, and AMP FP16 enabled \textbf{65.7 FPS} end-to-end 1080p VMS + non-biometric Re-ID execution and real-time 25 FPS compliance for up to $N=2$ concurrent 1080p streams inside the six-container Docker stack with zero HTTP errors under load.
+
+\section{Contributions and Reflections on the Project}
+
+The main contributions of this work are a clean, deduplicated five-class GDUT-HWD experimental benchmark with matched reproductions of recent helmet detectors, a verified structural re-parameterization and vectorized attention optimization workflow for edge GPUs, and a complete six-microservice edge Video Management System integrating dynamic five-class taxonomy handling, non-biometric upper-torso Re-ID, temporal violation debouncing, PostgreSQL persistence, and Prometheus/Grafana observability.
+
+Working from training notebooks all the way to a containerized edge prototype gave the team practical insight into the gap between offline benchmarks and live site deployment. Early integration bugs---such as split leakage, class-ID color mismatches, overlapping multi-color boxes, and CPU video-decoding limits---only surfaced when checkpoints were tested on continuous footage under realistic resource budgets. Addressing them reinforced the habit of validating data splits, checking weight transfer before training, and keeping automated tests alongside every system change.
+
+\section{Limitations and Future Work}
+
+Several limitations remain and point directly to future improvements. First, all five-class GDUT-HWD runs used a single random seed and asymmetric online \texttt{mixup} between A1 and A2--A6; future experiments should evaluate 3--5 random seeds with matched augmentation and test appending BiFormer residually after C2PSA rather than replacing it. Second, small distant bare heads under scaffolding shadows remain the hardest target class; combining high-resolution ($960\text{--}1280$ px) ROI tiling with TensorRT FP16/INT8 export can improve distant recall without sacrificing throughput.
+
+Third, live webcam tests revealed false positives on civilian headgear (pith and motorcycle helmets) outside the five-class training taxonomy, which should be mitigated through Active Learning rounds built from \nolinkurl{operator_feedback.jsonl}. Finally, before broad industrial rollout, the prototype should add role-based authentication (JWT/RBAC) with TLS ingress, keep alert notifications strictly on the local network when required by site policy, and undergo structured field usability trials with on-site safety officers.

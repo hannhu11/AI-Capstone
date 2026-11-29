@@ -1,0 +1,150 @@
+\chapter{Existing Systems/State of the Art}
+\label{chap:sota}
+
+\section{Overview of the Field}
+
+Construction safety monitoring combines real-time object detection, outdoor helmet color classification, and edge Video Management Systems (VMS). Live site cameras must decode 1080p--4K streams, detect small heads at $\ge 25$ FPS, filter brief occlusion flicker, and dispatch local alerts inside private networks.
+
+\section{Historical Context}
+
+Early hardhat detectors relied on HOG features, skin-tone thresholds, circular Hough transforms, and SVMs, which failed under scaffolding occlusion and backlighting. Deep learning progressed through two stages:
+\begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
+  \item \textbf{Two-Stage and Early One-Stage Detectors (2015--2019):} Faster R-CNN improved recall on medium targets but ran too slowly for multi-camera edge GPUs. Wu et al.~\cite{wu2019hardhats} introduced the five-class \textbf{GDUT-HWD} benchmark (3,174 images, 18,893 boxes) with SSD-RPA for one-stage color classification, while follow-up studies~\cite{nath2020deep,wang2021fast} focused mainly on binary compliance or unaudited splits.
+  \item \textbf{Anchor-Free YOLO Evolution (2020--2026):} FPN~\cite{lin2017feature} and PAN~\cite{liu2018path} necks paired with decoupled heads, \textbf{Task-Aligned Learning (TAL)}~\cite{feng2021tood}, and \textbf{Distribution Focal Loss (DFL)}~\cite{li2020generalized} became standard across YOLOv8~\cite{jocher2023yolov8}, YOLOv9~\cite{wang2024yolov9}, YOLOv10~\cite{wang2024yolov10}, YOLO11~\cite{ultralytics2024yolo11}, and YOLOv12~\cite{tian2025yolov12}. Recent 2024--2026 helmet variants~\cite{song2024improved,zhao2025yolodcrcf,song2025yolov8,wu2025advancing,chen2025improved,zuo2025enhanced,wang2026yolov11ncoalmine} added deformable convolutions, dilated residuals, or custom IoU losses, but inconsistent splits, duplicate leakage, binary-only labels, and missing runtime benchmarks complicate fair comparison.
+\end{enumerate}
+
+\section{Key Studies and Theories}
+
+\subsection{Backbone and Neck Foundations: YOLOv8s vs. YOLO11s}
+
+Both YOLOv8s~\cite{jocher2023yolov8} and YOLO11s~\cite{ultralytics2024yolo11} follow a Backbone--PAN Neck--Decoupled Head layout over strides 8, 16, and 32 ($8,400$ anchor points at $640 \times 640$). Three differences shape our experiments: (1) YOLOv8s uses C2f blocks while YOLO11s uses lighter C3k2 blocks; (2) YOLOv8s ends its backbone with SPPF at layer 9 ($512 \times 20 \times 20$), whereas YOLO11s appends C2PSA attention at layer 10; and (3) YOLO11s replaces the two $3 \times 3$ classification convolutions (\texttt{cv3}) of YOLOv8s with depthwise-separable blocks.
+
+\subsection{Structural Re-Parameterization (RepVGG / RepConv)}
+
+Proposed by Ding et al.~\cite{ding2021repvgg}, RepConv decouples multi-branch training capacity from single-path inference latency. During training, parallel convolutional branches operate on $\mathbf{X} \in \mathbb{R}^{B \times C_{\text{in}} \times H \times W}$ before a shared SiLU activation $\sigma(\cdot)$:
+\begin{equation}
+\mathbf{Y} = \sigma\!\left(\mathrm{BN}_3(\mathrm{Conv}_{3\times 3}(\mathbf{X})) + \mathrm{BN}_1(\mathrm{Conv}_{1\times 1}(\mathbf{X})) + \mathbb{I}_{[C_{\text{in}}=C_{\text{out}} \land s=1]} \cdot \mathrm{BN}_{\text{id}}(\mathbf{X})\right).
+\label{eq:sota_repconv_train}
+\end{equation}
+At inference, frozen Batch Normalization statistics $(\mu, \sigma^2, \gamma, \beta)$ fold linearly into each branch $b \in \{3, 1, \text{id}\}$:
+\begin{equation}
+\mathbf{W}'_b = \frac{\gamma_b}{\sqrt{\sigma_b^2 + \epsilon}} \odot \mathbf{W}_b, \qquad \mathbf{b}'_b = \beta_b - \frac{\mu_b \gamma_b}{\sqrt{\sigma_b^2 + \epsilon}},
+\label{eq:sota_bn_fold}
+\end{equation}
+zero-padding $1 \times 1$ kernels to $3 \times 3$ and summing into a single biased $3 \times 3$ convolution via \nolinkurl{switch_to_deploy()}:
+\begin{equation}
+\mathbf{W}_{\text{eq}} = \mathbf{W}'_3 + \mathrm{Pad}_{1 \to 3}(\mathbf{W}'_1) + \mathbf{W}'_{\text{id}}, \qquad \mathbf{b}_{\text{eq}} = \mathbf{b}'_3 + \mathbf{b}'_1 + \mathbf{b}'_{\text{id}}.
+\label{eq:sota_repconv_fuse}
+\end{equation}
+In \texttt{GDUT-HWD A6}, all six RepConv layers use stride $s = 2$ (no identity branch), collapsing the $3 \times 3$ and $1 \times 1$ paths into one $3 \times 3$ kernel with zero extra branch reads during deployment.
+
+\subsection{Spatial Coordinate Encoding (CoordConv) and BiFormer Attention}
+
+Standard 2D convolutions are translation-equivariant and cannot directly encode vertical perspective scale in fixed CCTV views~\cite{liu2018coordconv}. CoordConv concatenates normalized coordinate grids $\mathbf{X}_{\text{grid}}, \mathbf{Y}_{\text{grid}} \in [-1, 1]^{H \times W}$ at the stem (layer 0):
+\begin{equation}
+\tilde{\mathbf{X}} = \mathrm{Concat}\!\left([\mathbf{X}_{\text{RGB}}, \, \mathbf{X}_{\text{grid}}, \, \mathbf{Y}_{\text{grid}}], \, \text{dim}=1\right) \in \mathbb{R}^{B \times 5 \times H \times W}.
+\label{eq:sota_coordconv}
+\end{equation}
+Restricting CoordConv to layer 0 with zero-initialized coordinate weights preserves Stage 1 behavior at epoch 0 while avoiding overfitting to specific camera poses.
+
+To avoid quadratic $\mathcal{O}((HW)^2)$ global attention cost, \textbf{BiFormer}~\cite{zhu2023biformer} partitions the feature map into $r \times r$ regions, computes region-averaged affinity $\mathbf{A}^r = \mathbf{Q}^r (\mathbf{K}^r)^\top / \sqrt{C}$, routes only the top-$k$ regions $\mathbf{I}^r = \mathrm{topK}(\mathbf{A}^r, k)$, and applies fine-grained token attention over gathered key-value tokens:
+\begin{equation}
+\mathrm{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \mathrm{softmax}\!\left(\frac{\mathbf{Q}\,\mathbf{K}(\mathbf{I}^r)^\top}{\sqrt{d_k}}\right)\mathbf{V}(\mathbf{I}^r).
+\label{eq:sota_biformer}
+\end{equation}
+Placed exclusively at P5 ($20 \times 20$, padded to $24 \times 24$ for $3 \times 3 = 9$ regions with $r=8, k=4, h=4, C=512$), each query region attends to $4 \times 64 = 256$ gathered tokens.
+
+\subsection{TAL Assignment, Distribution Focal Loss, and Focal-EIoU}
+
+Ultralytics training pairs anchor points with ground truth via \textbf{TAL}~\cite{feng2021tood} ($t = s^{\alpha} u^{\beta}$, $\alpha=0.5, \beta=6.0, \text{top-}k=10$), trains classification via \texttt{BCEWithLogitsLoss}, and regresses discrete side-distance distributions ($\text{reg\_max}=16$) with \textbf{DFL}~\cite{li2020generalized}:
+\begin{equation}
+\mathcal{L}_{\text{DFL}}(S_i, S_{i+1}) = -\left((y_{i+1} - y)\log(S_i) + (y - y_i)\log(S_{i+1})\right).
+\label{eq:sota_dfl}
+\end{equation}
+Stock YOLO uses CIoU~\cite{zheng2020distance}, whose aspect-ratio term vanishes under proportional scaling $(w,h) \to (cw,ch)$. \textbf{Focal-EIoU}~\cite{zhang2022focal} decouples center, width, and height errors and weights them by $\mathrm{IoU}^{\gamma}$ ($\gamma=0.5$ in A4/A6):
+\begin{equation}
+\mathcal{L}_{\text{EIoU}} = 1 - \mathrm{IoU} + \frac{\rho^2(\mathbf{b}, \mathbf{b}^{gt})}{(w^c)^2 + (h^c)^2} + \frac{(w - w^{gt})^2}{(w^c)^2} + \frac{(h - h^{gt})^2}{(h^c)^2}, \qquad \mathcal{L}_{\text{Focal-EIoU}} = \mathrm{IoU}^{\gamma} \cdot \mathcal{L}_{\text{EIoU}},
+\label{eq:sota_focal_eiou}
+\end{equation}
+where $(w^c, h^c)$ is the smallest enclosing box. Keeping $\mathrm{IoU}^{0.5}$ attached to autograd down-weights low-IoU regressions while sharpening high-IoU boxes, an effect audited directly in Chapter~\ref{chap:results}.
+
+\subsection{Reproduced State-of-the-Art Baselines: B1 and B2}
+
+Two peer-reviewed helmet detectors were reproduced on the identical \texttt{ce2a883e} five-class GDUT-HWD splits and 48 matched Stage 2 hyperparameters (Figure~\ref{fig:ch3_baselines_arch}):
+\begin{enumerate}[leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Baseline 1 (B1: YOLO11n-DCRCF -- Zhao et al., 2025~\cite{zhao2025yolodcrcf}):} Trained from scratch (300 SGD epochs) on two-class SHWD~\cite{shwd_dataset} ($92.70\%$ / $60.60\%$ mAP), B1 adds \texttt{ModulatedDCNv2}~\cite{zhu2019deformable} at \texttt{model.6, 8} and replaces PAN fusion with four \textbf{Selective Boundary Aggregation (SBA)} blocks (\texttt{model.11, 13, 15, 17}). On GDUT-HWD, B1 has \textbf{6,802,005} training (\textbf{6,796,045} fused) parameters, transferring only \textbf{26.22\%} (1,783,391) from Stage 1 with 78 fresh tensors.
+  \item \textbf{Baseline 2 (B2: YOLOv8s-DWR-ASPP-NWD -- Song et al., 2024~\cite{song2024improved}):} Reporting $92.00\%$ / $62.20\%$ mAP on expanded two-class SHWD~\cite{shwd_dataset}, B2 wraps C2f (\texttt{model.2, 4, 6}) with \textbf{DWR} (rates 1/3/5), replaces SPPF (\texttt{model.9}) with \textbf{ASPP} (6/12/18 + GAP), and blends CIoU with \textbf{NWD}~\cite{wang2021nwd}:
+  \begin{equation}
+  \mathcal{L}_{\text{CIoU-NWD}} = 0.5 \cdot \mathcal{L}_{\text{CIoU}} + 0.5 \cdot \left(1 - \exp\!\left(-\frac{\sqrt{W_2^2(\mathcal{N}_p, \mathcal{N}_g)}}{C}\right)\right), \qquad C = 12.8\text{ px}.
+  \label{eq:sota_nwd}
+  \end{equation}
+  On \texttt{ce2a883e} GDUT-HWD, B2 holds \textbf{16,284,863} training (\textbf{16,275,615} fused) parameters, transferring \textbf{65.17\%} (10,612,223 across 349 tensors) from Stage 1.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.42\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_baseline_b1_yolo11n_dcrcf.jpg}
+  \caption{B1: YOLO11n-DCRCF (Zhao et al., 2025~\cite{zhao2025yolodcrcf}) with DCNv2 backbone stages and four SBA (RCF) neck blocks.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.42\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_baseline_b2_yolov8s_dwr_aspp_nwd.png}
+  \caption{B2: YOLOv8s-DWR-ASPP-NWD (Song et al., 2024~\cite{song2024improved}) with DWR, ASPP, and NWD box loss.}
+\end{subfigure}
+\caption[Topologies of Reproduced SOTA Baselines B1 (YOLO11n-DCRCF) and B2 (YOLOv8s-DWR-ASPP-NWD)]{Architectural topologies of the two peer-reviewed helmet detection baselines reproduced under our unified \texttt{ce2a883e} five-class GDUT-HWD Stage 1 protocol.}
+\label{fig:ch3_baselines_arch}
+\end{figure}
+
+\section{Technological Advancements}
+
+Four systems components turn trained detectors into an edge VMS: (1) \textbf{AMP FP16 + Structural Fusion} on Ampere GPUs with FP32 guards for CoordConv and BiFormer; (2) \textbf{Async Microservices} separating FastAPI Gateway + Circuit Breaker + PostgreSQL 16 from GPU inference behind Nginx (\texttt{/ws/webcam}); (3) \textbf{Docker Compose Profiles} (\nolinkurl{docker-compose.enterprise.yml}, \nolinkurl{docker-compose.edge-simulation.yml}); and (4) \textbf{ByteTrack~\cite{zhang2022bytetrack} + 8-Frame Debouncing}.
+
+\section{Comparison of Existing Systems}
+
+Table~\ref{tab:ch3_system_comparison} compares commercial VMS platforms, published academic helmet detectors, and \textbf{AEGIS-CCTV Edge VMS v3.0} across taxonomy, data auditing, experimental rigor, edge alerting, and operational telemetry.
+
+\begin{table}[htbp]
+\centering
+\caption{Multi-Dimensional Comparison of Commercial VMS Platforms, Published Academic Helmet Detectors, and AEGIS-CCTV Edge VMS v3.0.}
+\label{tab:ch3_system_comparison}
+\small
+\resizebox{\textwidth}{!}{%
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.9cm}|}
+\hline
+\rowcolor{slatehdr}
+\textbf{System / Study} & \textbf{Taxonomy} & \textbf{Data Audit \& Color Safety} & \textbf{Multi-Backbone / Multi-Seed} & \textbf{Edge VMS \& Alerting} & \textbf{CI/CD, Tests \& Telemetry} \\
+\hline
+Commercial VMS (Milestone / Genetec + Cloud AI) & Custom plugin (often binary PPE) & Closed vendor datasets & Proprietary black box & Licensed VMS, high recurring cost & Commercial SLA, closed source \\
+\hline
+SSD-RPA (Wu et al., 2019~\cite{wu2019hardhats}) & 5-class GDUT-HWD & Raw 3,174 split (6 leaks unflagged) & Single-stage VGG/SSD & Offline evaluation only & None \\
+\hline
+YOLOv8s-DWR-ASPP-NWD (Song 2024~\cite{song2024improved}) & 2-class SHWD & Standard YOLO aug & Single backbone, single seed & Offline notebook (16.3M params) & None \\
+\hline
+YOLO-DCRCF (Zhao 2025~\cite{zhao2025yolodcrcf}) & 2-class SHWD / power grid & Standard YOLO aug & Single backbone, 300ep scratch & Offline notebook only & None \\
+\hline
+YOLOv8-CGS / RFAConv (2025--2026~\cite{wu2025advancing,wang2026yolov11ncoalmine}) & 2-class helmet/head & Standard HSV jitter & Single backbone & No VMS, no Docker, no load test & None \\
+\hline
+\rowcolor{tblhl}
+\textbf{AEGIS-CCTV Edge VMS v3.0 (Ours -- V1 + V2)} & \textbf{5-cls GDUT + 2-cls SHWD \& HHW (V1)} & \textbf{SHA-256 dedup (3,168 clean) + \texttt{hsv\_h/s=0}} & \textbf{Dual-backbone (A0--A6) + unified B1/B2 + 3-seed V1} & \textbf{6-Container Docker VMS, Agnostic NMS, Re-ID, TG/Zalo} & \textbf{GitHub CI (\texttt{ruff}), 141 \texttt{pytest} (85 CI), 501/261 RPS, Grafana} \\
+\hline
+\end{tabular}
+}
+\end{table}
+
+\section{Gaps in the Literature/Technology}
+
+Prior helmet detection literature leaves four open gaps addressed in this work:
+\begin{itemize}[leftmargin=1.8em, itemsep=1pt]
+  \item \textbf{G1 (Leakage \& Color Noise):} Earlier GDUT-HWD studies rarely audit cross-split pixel duplicates or lock \texttt{hsv\_h/s = 0} for multi-color helmets.
+  \item \textbf{G2 (Unmatched Baseline Audits):} Two-class detectors (B1, B2~\cite{zhao2025yolodcrcf,song2024improved}) are seldom tested under identical five-class digests, warm-start recipes, and bare-head recall breakdowns.
+  \item \textbf{G3 (Unchecked Transfer \& Selective Reporting):} Multi-module YOLO papers rarely log epoch-0 transfer checks or per-rank DDP audits to separate module gain from transfer shock or augmentation confounds.
+  \item \textbf{G4 (Research-to-Edge Gap):} Academic repositories stop at static \texttt{.pt} weights without dynamic taxonomy mapping, String-First color decoding, stationary-worker protection, verified RepConv deploy fusion, Docker packaging, or CI/Prometheus telemetry.
+\end{itemize}
+
+\section{Justification for the Project}
+
+This capstone closes \textbf{G1--G4} by pairing 15 public five-class Kaggle notebooks (\ref{app:kaggle_catalog}) and three-seed \texttt{SHWD\_V1} evaluation with \textbf{AEGIS-CCTV Edge VMS v3.0}, reporting both positive gains and mixed negative outcomes under one reproducible verification pipeline.
