@@ -1,0 +1,295 @@
+% ==============================================================================
+% COVER PAGE (Aligned 100% with Template_AIP491_CP_StudentsGuide.docx)
+% ==============================================================================
+\renewcommand{\thetable}{0.\arabic{table}}
+\renewcommand{\theHtable}{0.\arabic{table}}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{0.2cm}
+\noindent
+\begin{tabularx}{\textwidth}{@{}m{4.6cm}>{\raggedleft\arraybackslash}X@{}}
+\includegraphics[width=4.4cm]{figures/fpt_template_image1.png} &
+{\fontsize{11}{14}\selectfont\textbf{MINISTRY OF EDUCATION AND TRAINING}}
+\end{tabularx}
+
+\vspace{0.25cm}
+\noindent\rule{\textwidth}{0.6pt}
+
+\begin{center}
+  \vspace*{1.1cm}
+  {\fontsize{18}{22}\selectfont\textbf{\color{fptred}FPT UNIVERSITY}}\\[1.0cm]
+  {\fontsize{15}{19}\selectfont\textbf{Capstone Project Document}}\\[0.9cm]
+
+  \noindent\fbox{\parbox{0.94\textwidth}{\centering\vspace{10pt}
+  {\fontsize{14}{20}\selectfont\textbf{STRUCTURAL RE-PARAMETERIZATION, SPATIAL COORDINATE ENCODING, AND MULTI-DOMAIN ROBUSTNESS FOR REAL-TIME SAFETY HELMET AND COLOR CLASSIFICATION IN CONSTRUCTION SURVEILLANCE}}\vspace{10pt}}}\\[1.0cm]
+
+  {\fontsize{13}{17}\selectfont\textbf{Group Name: GFA26AI17}}\\[0.55cm]
+\end{center}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.38}
+\begin{tabularx}{\textwidth}{|>{\bfseries}p{4.3cm}|X|}
+\hline
+\rowcolor{slatehdr}
+\textbf{Field} & \textbf{Project Administrative Details} \\
+\hline
+Group Members &
+Nguyen Han Nhu -- Roll No / Student Code: SE183644 (Team Leader) \newline
+Nguyen Van Thanh -- Roll No / Student Code: SE180387 \newline
+Tran Pham Tuan Dung -- Roll No / Student Code: SE183674 \\
+\hline
+Supervisor & M.Sc. Ha Anh Vu (\texttt{AnhVH54@fe.edu.vn}) \\
+\hline
+Capstone Project Code & \textbf{FA26AI16} \\
+\hline
+Course Code & AIP491 -- Capstone Project (Artificial Intelligence) \\
+\hline
+\end{tabularx}
+\end{table}
+
+\vfill
+\begin{center}
+  {\fontsize{11.5}{15}\selectfont\textbf{-- Ho Chi Minh City, November 2026 --}}
+\end{center}
+\end{titlepage}
+
+% ==============================================================================
+% TITLE PAGE
+% ==============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{0.4cm}
+  {\fontsize{13}{16}\selectfont\textbf{MINISTRY OF EDUCATION AND TRAINING}}\\[0.15cm]
+  {\fontsize{15}{19}\selectfont\textbf{\color{fptred}FPT UNIVERSITY -- HO CHI MINH CITY CAMPUS}}\\[0.15cm]
+  {\fontsize{12}{15}\selectfont Department of Artificial Intelligence}\\[0.9cm]
+
+  \includegraphics[width=4.6cm]{figures/fpt_template_image1.png}\\[0.9cm]
+
+  {\fontsize{15}{21}\selectfont\textbf{STRUCTURAL RE-PARAMETERIZATION, SPATIAL COORDINATE ENCODING, AND MULTI-DOMAIN ROBUSTNESS FOR REAL-TIME SAFETY HELMET AND COLOR CLASSIFICATION IN CONSTRUCTION SURVEILLANCE}}\\[0.7cm]
+
+  {\fontsize{12}{16}\selectfont\textit{A Capstone Project Report Submitted in Partial Fulfillment of the Requirements\\for the Degree of Bachelor of Information Technology (Artificial Intelligence)}}\\[1.1cm]
+\end{center}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}p{4.3cm}X@{}}
+\textbf{Capstone Project Code:} & FA26AI16 \\
+\textbf{Group Identifier:}      & GFA26AI17 \\[4pt]
+\textbf{Submitted by:}          & Nguyen Han Nhu (SE183644) -- \texttt{Nhunhse183644@fpt.edu.vn} \\
+                                & Nguyen Van Thanh (SE180387) -- \texttt{ThanhnvSE180387@fpt.edu.vn} \\
+                                & Tran Pham Tuan Dung (SE183674) -- \texttt{DungtptSE183674@fpt.edu.vn} \\[4pt]
+\textbf{Academic Supervisor:}   & M.Sc. Ha Anh Vu -- \texttt{AnhVH54@fe.edu.vn} \\
+\textbf{Academic Term:}         & Fall 2026 (AIP491 -- Final Defense) \\
+\end{tabularx}
+
+\vfill
+\begin{center}
+  {\fontsize{12}{15}\selectfont\textbf{Ho Chi Minh City, November 2026}}
+\end{center}
+\end{titlepage}
+
+% ==============================================================================
+% CAPSTONE PROJECT TASK ASSIGNMENT
+% ==============================================================================
+\clearpage
+\section*{Capstone Project Task Assignment}
+\addcontentsline{toc}{chapter}{Capstone Project Task Assignment}
+
+\noindent
+\textbf{Institution:} FPT University, Ho Chi Minh City Campus \\
+\textbf{Major:} Artificial Intelligence (Course Code: AIP491) \\
+\textbf{Capstone Project Code:} FA26AI16 \hfill \textbf{Group Name:} GFA26AI17 \\
+\textbf{Project Title:} Structural Re-Parameterization, Spatial Coordinate Encoding, and Multi-Domain Robustness for Real-Time Safety Helmet and Color Classification in Construction Surveillance \\
+\textbf{Supervisor:} M.Sc. Ha Anh Vu (\texttt{AnhVH54@fe.edu.vn})
+
+\vspace{6pt}
+\noindent\textbf{1. Assigned Research and Engineering Scope}
+\begin{enumerate}[leftmargin=1.8em, itemsep=3pt]
+  \item \textbf{Deduplicated Five-Class Dataset Engineering (GDUT-HWD):} Build a reproducible data pipeline for the Guangdong University of Technology Hardhat Wearing Detection (GDUT-HWD) dataset across five classes (\texttt{0: blue}, \texttt{1: white}, \texttt{2: yellow}, \texttt{3: red}, \texttt{4: none}). Remove exact RGB pixel duplicates between \texttt{trainval} and \texttt{test} via SHA-256 hashing and apply color-safe offline augmentation (\texttt{hsv\_h = 0}, \texttt{hsv\_s = 0}) so helmet colors remain intact.
+  \item \textbf{Reproducible SOTA Baseline Audit (B1 and B2):} Reproduce two published helmet detectors---Baseline 1 (YOLO11n-DCRCF, Zhao et al., 2025) and Baseline 2 (YOLOv8s-DWR-ASPP-NWD, Song et al., 2024)---under the same \texttt{ce2a883e} Stage 1 fine-tuning protocol, including weight-transfer checks and bare-head (\texttt{none}) recall analysis.
+  \item \textbf{Two-Stage Configuration Comparison (A0--A6):} Evaluate CoordConv, RepConv, BiFormerBlockLite, and Focal-EIoU across YOLO11s and YOLOv8s using function-preserving Stage 1 initialization, per-rank DDP module logs, and separate validation and test splits.
+  \item \textbf{Containerized Edge VMS Deployment and Verification:} Deliver \textbf{AEGIS-CCTV Edge VMS v3.0} across a 6-microservice Docker stack (\texttt{frontend-nginx}, \texttt{api-gateway} with Circuit Breaker, GPU \texttt{ai-inference}, \texttt{postgres:16}, \texttt{prometheus}, and \texttt{grafana}) and a Single-Node Edge profile. Support GDUT 5-class Helmet-Only mode with dynamic taxonomy adaptation, class-agnostic NMS (\texttt{agnostic\_nms=True}), String-First color decoding, non-biometric Upper-Torso Re-ID (\nolinkurl{src/engine/gdut_reid.py}), Binary WebSocket webcam streaming (\texttt{/ws/webcam}), and live model hot-swap. Verify RTX 3050 optimization (\nolinkurl{RepConv.switch_to_deploy()}, vectorized \texttt{torch.gather}, CUDA AMP FP16, micro-batching), GitHub Actions CI/CD, 141 workspace CPU \texttt{pytest} cases (85 CI), and Dual API Load Tests.
+\end{enumerate}
+
+\clearpage
+\noindent\textbf{2. Assigned Responsibilities and Deliverables}
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\rowcolor{slatehdr}
+\textbf{Student Name} & \textbf{Student ID} & \textbf{Primary Deliverables and Ownership} \\
+\hline
+Nguyen Han Nhu (Leader) & SE183644 & Project governance, AEGIS-CCTV VMS backend/frontend engineering, Dynamic Taxonomy Adapter, Docker Edge deployment, CI/CD, Prometheus monitoring, optimization \& API load benchmarks, thesis editing. \\
+\hline
+Nguyen Van Thanh & SE180387 & GDUT-HWD SHA-256 deduplication and hard augmentation pipeline, Stage 1 \& Stage 2 A0--A6 configuration codebase (\texttt{nvthanh2004}), function-preserving conversion, final 1,587-image test evaluation, architecture schematic. \\
+\hline
+Tran Pham Tuan Dung & SE183674 & Preliminary SOTA helmet literature review, edge webcam/RTSP operational testing, and field validation support. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\vspace{16pt}
+\noindent
+\begin{minipage}[t]{0.46\textwidth}
+\centering
+\textbf{Supervisor Approval}\\[28pt]
+.....................................................\\
+\textbf{M.Sc. Ha Anh Vu}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.46\textwidth}
+\centering
+\textbf{Team Representative}\\[28pt]
+.....................................................\\
+\textbf{Nguyen Han Nhu (SE183644)}
+\end{minipage}
+
+% ==============================================================================
+% DECLARATION OF ACADEMIC INTEGRITY
+% ==============================================================================
+\clearpage
+\section*{Declaration of Academic Integrity}
+\addcontentsline{toc}{chapter}{Declaration of Academic Integrity}
+
+We, the undersigned members of Capstone Project Group \textbf{GFA26AI17}, hereby declare that this report titled \textit{``Structural Re-Parameterization, Spatial Coordinate Encoding, and Multi-Domain Robustness for Real-Time Safety Helmet and Color Classification in Construction Surveillance''} (Project Code: \textbf{FA26AI16}) is our original academic and engineering work conducted at FPT University, Ho Chi Minh City Campus, under the supervision of \textbf{M.Sc. Ha Anh Vu}.
+
+We affirm the following commitments to academic integrity:
+\begin{itemize}[leftmargin=1.8em, itemsep=4pt]
+  \item Every accuracy table, latency measurement, API throughput benchmark, and test count in Chapters IV through IX is taken verbatim from our public Kaggle notebooks, JSON/CSV execution logs, and local hardware benchmarks.
+  \item Mixed and negative outcomes are reported in full alongside positive gains. These include configuration A1 outperforming full architecture A6 on five-class GDUT-HWD under the evaluated recipe, the pre-finetune accuracy drop from replacing C2PSA with BiFormerBlockLite on YOLO11s, unfused timing during the 14-checkpoint Tesla T4 test script, and the accuracy drop of two-class baselines B1 and B2 under five-class GDUT-HWD fine-tuning.
+  \item All external studies, datasets, baseline designs, and open-source software packages are cited in Chapter VIII using IEEE format.
+  \item Primary five-class GDUT-HWD metrics trace to 15 public Kaggle notebooks hosted under the team's Kaggle workspace (\texttt{nvthanh2004}), while auxiliary two-class cross-domain experiments (Proposed V1 on SHWD and zero-shot HHW in \texttt{SHWD\_V1/}) remain separated from GDUT-HWD results.
+\end{itemize}
+
+\vspace{24pt}
+\noindent
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X}
+\textbf{Team Leader} & \textbf{Member 2} & \textbf{Member 3} \\[30pt]
+..................................... & ..................................... & ..................................... \\
+\textbf{Nguyen Han Nhu} & \textbf{Nguyen Van Thanh} & \textbf{Tran Pham Tuan Dung} \\
+SE183644 & SE180387 & SE183674 \\
+\end{tabularx}
+
+% ==============================================================================
+% TABLE OF CONTENTS (Placed before Acknowledgement per Template AIP491)
+% ==============================================================================
+\clearpage
+\tableofcontents
+
+% ==============================================================================
+% ACKNOWLEDGEMENT
+% ==============================================================================
+\clearpage
+\section*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+
+We would like to express our sincere gratitude to our academic supervisor, M.Sc. Ha Anh Vu, for his dedicated guidance, constructive feedback, and technical advice throughout Capstone Project FA26AI16 at FPT University, Ho Chi Minh City Campus. His continuous support helped us maintain high standards in both our experimental design and system implementation.
+
+We also thank the Department of Artificial Intelligence and the faculty reviewers for their valuable comments during the project review milestones, as well as the researchers who publicly shared the GDUT-HWD, SHWD, and Hard Hat Workers benchmarks. Finally, we are deeply grateful to our families, friends, and classmates for their encouragement and support throughout the completion of this project.
+
+% ==============================================================================
+% DEFINITION AND ACRONYMS
+% ==============================================================================
+\clearpage
+\section*{Definition and Acronyms}
+\addcontentsline{toc}{chapter}{Definition and Acronyms}
+
+Table~\ref{tab:acronyms} summarizes the domain-specific terminology, architectural modules, evaluation metrics, and systems engineering acronyms referenced consistently throughout this report.
+
+\begin{longtable}{|>{\bfseries\raggedright\arraybackslash}p{3.8cm}|p{11.0cm}|}
+\caption{Definitions and Acronyms Used Throughout the Capstone Project Document.}
+\label{tab:acronyms} \\
+\hline
+\rowcolor{slatehdr}
+\textbf{Acronym / Term} & \textbf{Definition and Context} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{slatehdr}
+\textbf{Acronym / Term} & \textbf{Definition and Context} \\
+\hline
+\endhead
+\hline
+\endfoot
+AEGIS-CCTV VMS & Industrial Video Management System Safety Suite developed by the project team for real-time construction safety surveillance. \\ \hline
+AI / DL / ML & Artificial Intelligence / Deep Learning / Machine Learning. \\ \hline
+AMP & Automatic Mixed Precision (FP16/FP32) acceleration in PyTorch CUDA kernels. \\ \hline
+AP@50 / mAP@50 & Average Precision / mean Average Precision at IoU threshold 0.50. \\ \hline
+mAP@50--95 & COCO-style mean Average Precision averaged across IoU thresholds from 0.50 to 0.95 in 0.05 increments. \\ \hline
+ASGI & Asynchronous Server Gateway Interface (used by FastAPI and Uvicorn). \\ \hline
+ASPP & Atrous Spatial Pyramid Pooling (dilated multi-scale context module used in Baseline B2). \\ \hline
+B1 / B2 & Reproduced SOTA Baselines: B1 (YOLO11n-DCRCF, Zhao et al., 2025) and B2 (YOLOv8s-DWR-ASPP-NWD, Song et al., 2024). \\ \hline
+BCE & Binary Cross-Entropy loss computed directly over raw classification logits (\texttt{BCEWithLogitsLoss}). \\ \hline
+BiFormerBlockLite & Lightweight Bi-Level Routing Attention block ($r=8$, $\text{topk}=4$, $h=4$, $C=512$) deployed at P5 in configurations A5 and A6. \\ \hline
+BN / CBS & Batch Normalization / Convolution--BatchNorm--SiLU composite block. \\ \hline
+C2f / C3k2 / C2PSA & Cross-Stage Partial feature extraction and Pyramid Squeeze Attention blocks native to YOLOv8 and YOLO11. \\ \hline
+CCTV & Closed-Circuit Television industrial surveillance video feed. \\ \hline
+CI/CD & Continuous Integration / Continuous Deployment (automated via GitHub Actions). \\ \hline
+CIoU & Complete Intersection over Union bounding-box regression loss. \\ \hline
+CoordConv & Coordinate Convolution appending normalized $(X, Y) \in [-1, 1]$ spatial grids along the channel axis at the stem (layer 0). \\ \hline
+CSAT / SUS & Customer Satisfaction Score / System Usability Scale (10-item Likert usability instrument). \\ \hline
+DCNv2 & Modulated Deformable Convolution v2 (used in Baseline B1 backbone layers 6 and 8). \\ \hline
+DDP & Distributed Data Parallel multi-GPU PyTorch training across dual Tesla T4 GPUs (\texttt{device=0,1}). \\ \hline
+DFL & Distribution Focal Loss for learning discrete bounding-box edge distance distributions ($\text{reg\_max}=16$). \\ \hline
+DWR & Dilation-wise Residual block (multi-rate dilation 1/3/5 used in Baseline B2). \\ \hline
+Focal-EIoU & Focal Efficient IoU box regression loss ($\mathrm{IoU}^{0.5} \cdot \mathrm{EIoU}$) evaluated in configurations A4 and A6. \\ \hline
+FP / FN / TP & False Positive / False Negative / True Positive detection outcomes. \\ \hline
+FPS & Frames Per Second real-time video inference throughput. \\ \hline
+FSM & Finite State Machine (used for symmetrical violation debouncing, $K=8$ frames). \\ \hline
+GDUT-HWD & Guangdong University of Technology Hardhat Wearing Detection dataset (3,174 original / 3,168 deduplicated images, 5 classes: \texttt{blue, white, yellow, red, none}). \\ \hline
+GFLOPs & Giga Floating-Point Operations per forward pass ($10^9$ FLOPs). \\ \hline
+HardAug & Offline color-preserving hard-case augmentation pipeline built with Albumentations (\nolinkurl{hsv_h=0, hsv_s=0}). \\ \hline
+IoU & Intersection over Union spatial overlap ratio between predicted and ground-truth boxes. \\ \hline
+MJPEG & Motion JPEG HTTP multipart real-time video streaming protocol (\texttt{/video\_feed}). \\ \hline
+NMS & Non-Maximum Suppression post-processing operator removing overlapping duplicate boxes. \\ \hline
+NWD & Normalized Gaussian Wasserstein Distance box similarity metric (used in Baseline B2). \\ \hline
+ONNX / TensorRT & Open Neural Network Exchange / NVIDIA TensorRT optimized edge inference runtime. \\ \hline
+PAN & Path Aggregation Network bidirectional multi-scale feature fusion neck (P3/P4/P5). \\ \hline
+PM / PMP / WBS & Project Manager / Project Management Plan / Work Breakdown Structure. \\ \hline
+pp & Percentage points (absolute arithmetic difference between two percentage metrics). \\ \hline
+PPE & Personal Protective Equipment (hardhats, reflective vests, safety gear). \\ \hline
+RepConv & Structural Re-Parameterization convolution block fusing parallel $3\times 3$ and $1\times 1$ branches into a single $3\times 3$ deploy kernel via \nolinkurl{switch_to_deploy()}. \\ \hline
+RPS & Requests Per Second backend HTTP API throughput under concurrent load. \\ \hline
+SBA & Selective Boundary Aggregation neck fusion block (four instances in Baseline B1). \\ \hline
+SHA-256 & 256-bit Secure Hash Algorithm used for exact RGB pixel deduplication and artifact provenance manifests. \\ \hline
+SLA & Service Level Agreement (25 FPS per-stream real-time surveillance target). \\ \hline
+SOTA & State of the Art benchmark models or methodologies. \\ \hline
+SPPF & Spatial Pyramid Pooling -- Fast module at the P5 backbone stage. \\ \hline
+TAL & Task-Aligned Assigner dynamically pairing anchor points to ground-truth objects during training. \\ \hline
+UAT & User Acceptance Testing with safety officers and site stakeholders. \\ \hline
+VOC & Pascal Visual Object Classes XML bounding-box annotation convention (1-based inclusive coordinates). \\ \hline
+VRAM & Video Random Access Memory allocated on GPU hardware. \\ \hline
+\end{longtable}
+
+% ==============================================================================
+% LIST OF TABLES AND LIST OF FIGURES (Exact Template Order)
+% ==============================================================================
+\clearpage
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+
+\clearpage
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+
+% ==============================================================================
+% ABSTRACT (100% ENGLISH PER AIP491 SPECIFICATION)
+% ==============================================================================
+\clearpage
+\section*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\begingroup\setstretch{1.15}\setlength{\parskip}{6pt}
+
+Automated monitoring of safety helmet compliance and helmet color classification on construction sites helps prevent head injuries while supporting role-based supervision, where helmet colors distinguish engineers, general workers, supervisors, and safety officers. Manual CCTV inspection degrades quickly under operator fatigue, whereas many existing helmet detectors remain limited to binary detection, overlook cross-split image duplicates, or stop at offline notebooks without edge deployment.
+
+This project develops an end-to-end helmet detection and edge surveillance system spanning an auxiliary two-class cross-domain study on the SHWD and Hard Hat Workers (HHW) benchmarks and a primary five-class benchmark on deduplicated GDUT-HWD (blue, white, yellow, red, and bare head). Exact RGB pixel hashing removes six cross-split duplicates from the training pool while keeping all 1,587 official test images untouched, paired with hue- and saturation-locked augmentation to preserve helmet colors. Under a matched five-class fine-tuning protocol, the proposed Rep-YOLO11s architecture (A6) achieves 88.94\% mAP@50 and 58.08\% mAP@50--95 on the GDUT-HWD test set with 9.48M deployed parameters and 15.21 ms inference latency on a Tesla T4 GPU, outperforming reproduced baselines YOLO11n-DCRCF (84.85\% mAP@50) and YOLOv8s-DWR-ASPP-NWD (87.51\% mAP@50) while requiring 41.8\% fewer parameters and 32.1\% lower latency than the latter. Internal ablations also show that color-preserving augmentation with mixup (A1) reaches 89.76\% mAP@50, and three-seed cross-domain trials confirm that neck structural re-parameterization accelerates FP16 inference and stabilizes zero-shot transfer.
+
+To validate practical deployment, the trained detector is integrated into a containerized Video Management System (AEGIS-CCTV Edge VMS) featuring class-agnostic non-maximum suppression, non-biometric upper-torso re-identification, temporal violation debouncing, and Prometheus/Grafana telemetry. On an RTX 3050 laptop GPU, structural re-parameterization fusion reduces deployed parameters by 300,992 and accelerates AMP FP16 inference by 13.8\%, while the end-to-end 1080p pipeline with re-identification operates at 65.7 FPS and sustains real-time throughput above 25 FPS per stream for two concurrent 1080p cameras under zero-error API load testing.
+
+\vspace{6pt}
+\noindent\textbf{Keywords:} Safety Helmet Detection, Helmet Color Classification, GDUT-HWD, SHWD, Structural Re-Parameterization, CoordConv, BiFormer, Focal-EIoU, Edge Video Management System, Docker MLOps.
+\endgroup
