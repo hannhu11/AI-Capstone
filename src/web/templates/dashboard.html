@@ -968,24 +968,20 @@
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <select class="ctrl-select" id="webcamDeviceSelect" style="max-width:220px;" title="Select USB Webcam"></select>
             <button class="btn btn-sm" onclick="enumerateCameras()">Refresh</button>
-            <select class="ctrl-select" id="webcamResSelect" style="height:26px;" onchange="onWebcamResolutionChange()">
-              <option value="640x480">640x480 (480p)</option>
+            <select class="ctrl-select" id="webcamResSelect" style="height:26px;">
+              <option value="640x480">640x480</option>
               <option value="1280x720" selected>1280x720 (720p)</option>
-              <option value="1920x1080">1920x1080 (1080p - C960 Ultra)</option>
-              <option value="2560x1440">2560x1440 (2K - 30 FPS max)</option>
-              <option value="3840x2160">3840x2160 (4K - 30 FPS max)</option>
+              <option value="1920x1080">1920x1080 (C960 Ultra)</option>
             </select>
-            <select class="ctrl-select" id="webcamFpsSelect" style="height:26px;" onchange="onWebcamFpsChange()">
+            <select class="ctrl-select" id="webcamFpsSelect" style="height:26px;">
               <option value="10">10 FPS</option>
               <option value="15" selected>15 FPS</option>
               <option value="20">20 FPS</option>
               <option value="25">25 FPS</option>
               <option value="30">30 FPS</option>
-              <option value="60">60 FPS</option>
             </select>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="mono" id="webcamActualSpec" style="font-size:11px;color:var(--text-secondary);display:none;"></span>
+          <div style="display:flex;align-items:center;gap:6px;">
             <span class="mono" id="webcamWsStatus" style="font-size:11px;color:var(--text-muted);">WS: STANDBY</span>
             <button class="btn btn-primary btn-sm" id="startWebcamBtn" onclick="toggleBrowserWebcam()">Start C960 Stream</button>
             <button class="btn btn-sm" onclick="switchHostWebcamFallback()" title="Direct OpenCV CAP_DSHOW for Local Windows">Host CAM:0</button>
@@ -1849,26 +1845,6 @@
       });
     }
 
-    function onWebcamResolutionChange() {
-      const resVal = document.getElementById('webcamResSelect').value || '1280x720';
-      const [, rh] = resVal.split('x').map(Number);
-      const fpsSel = document.getElementById('webcamFpsSelect');
-      if (rh >= 1440 && parseInt(fpsSel.value || '30', 10) > 30) {
-        fpsSel.value = '30';
-        showToast('2K/4K mode on C960 Ultra supports max 30 FPS; FPS adjusted to 30.');
-      }
-    }
-
-    function onWebcamFpsChange() {
-      const resVal = document.getElementById('webcamResSelect').value || '1280x720';
-      const [, rh] = resVal.split('x').map(Number);
-      const fpsSel = document.getElementById('webcamFpsSelect');
-      if (rh >= 1440 && parseInt(fpsSel.value || '30', 10) > 30) {
-        fpsSel.value = '30';
-        showToast('C960 Ultra supports 60 FPS up to 1080p; 2K/4K capped at 30 FPS.');
-      }
-    }
-
     async function startBrowserWebcam() {
       if (STATE._startingWebcam) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1878,16 +1854,12 @@
       STATE._startingWebcam = true;
       const devId = document.getElementById('webcamDeviceSelect').value;
       const [rw, rh] = (document.getElementById('webcamResSelect').value || '1280x720').split('x').map(Number);
-      let targetFps = parseInt(document.getElementById('webcamFpsSelect').value || '15', 10);
-      if (rh >= 1440 && targetFps > 30) {
-        targetFps = 30;
-        document.getElementById('webcamFpsSelect').value = '30';
-      }
-      const resTag = rh >= 2160 ? '4K' : (rh >= 1440 ? '2K' : (rh >= 1080 ? '1080p' : (rh <= 480 ? '480p' : '720p')));
+      const targetFps = parseInt(document.getElementById('webcamFpsSelect').value || '15', 10);
+      const resTag = rh >= 1080 ? '1080p' : (rh <= 480 ? '480p' : '720p');
       const devOpt = document.getElementById('webcamDeviceSelect').selectedOptions[0];
       const devLabel = devOpt ? devOpt.textContent.slice(0, 32) : 'C960 Ultra';
       if (/v-cam|virtual/i.test(devLabel)) {
-        showToast('Warning: Virtual camera selected (may output black frames or cap FPS). Switch to physical EMEET C960 Ultra for native 1080p@60 / 2K / 4K.');
+        showToast('Warning: Virtual camera selected (may output black frames if inactive). Switch to physical EMEET SmartCam C960 Ultra if preview is blank.');
       }
 
       stopBrowserWebcam();
@@ -1914,17 +1886,6 @@
         const videoEl = document.getElementById('localWebcamPreview');
         videoEl.srcObject = STATE.webcamStream;
         await videoEl.play();
-
-        const vTrack = stream.getVideoTracks()[0];
-        const ts = (vTrack && typeof vTrack.getSettings === 'function') ? vTrack.getSettings() : {};
-        const actualW = ts.width || videoEl.videoWidth || rw;
-        const actualH = ts.height || videoEl.videoHeight || rh;
-        const actualFps = ts.frameRate ? Math.round(ts.frameRate) : targetFps;
-        const specEl = document.getElementById('webcamActualSpec');
-        if (specEl) {
-          specEl.textContent = `CAM: ${actualW}x${actualH} @ ${actualFps}fps`;
-          specEl.style.display = 'inline';
-        }
 
         const wsProto = window.location.protocol === 'https:' ? 'wss' : 'ws';
         const wsUrl = `${wsProto}://${window.location.host}/ws/webcam?resolution=${encodeURIComponent(resTag)}&device_label=${encodeURIComponent(devLabel)}&return_image=false`;
@@ -2077,11 +2038,6 @@
       }
       const wsSt = document.getElementById('webcamWsStatus');
       if (wsSt) wsSt.textContent = 'WS: STANDBY';
-      const specEl = document.getElementById('webcamActualSpec');
-      if (specEl) {
-        specEl.textContent = '';
-        specEl.style.display = 'none';
-      }
     }
 
     async function switchHostWebcamFallback() {

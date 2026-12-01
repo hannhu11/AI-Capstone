@@ -526,8 +526,8 @@ def test_zalo_discover_single_dict_webhook_recovery_and_fallback(monkeypatch, tm
     assert "sent successfully" in disp_msg.lower()
 
 
-def test_settings_alert_channels_masking_and_webcam_60fps_2k_4k_ui(monkeypatch):
-    """Verify /api/settings, /api/status alert_channels masking, strict test-zalo failure, and 60FPS/2K/4K webcam UI."""
+def test_settings_alert_channels_masking_and_zalo_ui(monkeypatch):
+    """Verify /api/settings, /api/status alert_channels masking, strict test-zalo failure, and clean webcam/Zalo UI."""
     from src.config import config
     from src.alerting.alert_manager import alert_manager
 
@@ -556,10 +556,15 @@ def test_settings_alert_channels_masking_and_webcam_60fps_2k_4k_ui(monkeypatch):
     assert "empty" in r_ping.json()["message"].lower()
 
     html = Path("src/web/templates/dashboard.html").read_text(encoding="utf-8")
-    assert 'value="2560x1440"' in html
-    assert 'value="3840x2160"' in html
-    assert 'value="60">60 FPS' in html
-    assert "onWebcamResolutionChange()" in html
+    # Reverted webcam dropdowns back to clean baseline (640x480, 1280x720, 1920x1080; 10-30 FPS)
+    assert 'value="640x480"' in html
+    assert 'value="1280x720"' in html
+    assert 'value="1920x1080"' in html
+    assert 'value="2560x1440"' not in html
+    assert 'value="3840x2160"' not in html
+    assert 'value="60">60 FPS' not in html
+    assert "onWebcamResolutionChange()" not in html
+    # Zalo Discover + Settings UI preserved 100%
     assert "discoverZaloChatId()" in html
     assert "discoverTelegramChatId()" in html
     assert "Not configured (empty)" in html
@@ -572,8 +577,14 @@ def test_settings_alert_channels_masking_and_webcam_60fps_2k_4k_ui(monkeypatch):
 
 def test_zalo_live_listen_timeout_diagnostics_and_recursive_extraction(monkeypatch):
     """Verify recursive ID extraction, interactive timeout query param, background yield, and diagnostics."""
+    from src.config import config
     from src.alerting.zalo_bot import _extract_chat_id_from_result, ZaloAlertBot
     from src.alerting.alert_manager import alert_manager
+
+    monkeypatch.delenv("ZALO_CHAT_ID", raising=False)
+    monkeypatch.delenv("ZALO_WEBHOOK_URL", raising=False)
+    monkeypatch.setattr(config, "zalo_chat_id", "")
+    monkeypatch.setattr(config, "zalo_webhook_url", "")
 
     # 1. Recursive fallback extracts sender/user/nested data IDs while ignoring message_id / bot_id
     assert _extract_chat_id_from_result({"message_id": "msg_999", "bot_id": "bot_1", "data": {"sender": {"id": "user_abc123"}}}) == "user_abc123"
