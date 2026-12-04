@@ -552,29 +552,32 @@ Class-Wise NMS (\nolinkurl{agnostic_nms=False}) & 90.16 & 63.27 & 9.64 & -- & 16
 \centering
 \caption{Ten-Video Real Construction Site Evaluation, 3,000-Frame Continuous Soak Stability, and I/O Fault Tolerance on RTX 3050 (\texttt{TF32 FP32}, \nolinkurl{multivideo_soak_v24_audit.json}).}
 \label{tab:ch6_site_soak_resilience}
-\resizebox{\textwidth}{!}{%
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
 \renewcommand{\arraystretch}{1.10}
-\begin{tabular}{|l|c|r|r|r|r|l|}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|c|r|r|r|r|>{\raggedright\arraybackslash}p{6.9cm}|}
 \hline
 \rowcolor{slatehdr}
-\textbf{Site Video / Stress Probe} & \textbf{Resolution} & \textbf{Peak Active} & \textbf{Mean E2E (ms)} & \textbf{Mean FPS} & \textbf{ID / Active} & \textbf{Confirmed Alerts / Stability Outcome} \\
+\textbf{Site Video / Stress Probe} & \textbf{Resolution} & \textbf{Peak Act.} & \textbf{Mean E2E (ms)} & \textbf{Mean FPS} & \textbf{ID / Act.} & \textbf{Confirmed Alerts / Stability Outcome} \\
 \hline
-\texttt{brickmasonry 11.mp4} & 568$\times$320 & 1 & 14.48 & \textbf{69.1} & 1.00$\times$ & 0 alerts; stable single-worker ID \\ \hline
-\nolinkurl{real_cctv_unauthorized_...mp4} & 768$\times$432 & 1 & 17.53 & \textbf{57.0} & 2.00$\times$ & \textbf{1 bare-head alert} confirmed ($K=8$) \\ \hline
-\texttt{concreting 10.mp4} & 406$\times$720 & 2 & 20.55 & \textbf{48.7} & 2.00$\times$ & 0 alerts; vertical mobile clip \\ \hline
-\nolinkurl{19832500-hd_1920_1080_25fps.mp4} & 1920$\times$1080 & 2 & 32.15 & \textbf{31.1} & 1.00$\times$ & 0 alerts; exact 2-worker ID stability \\ \hline
-\nolinkurl{construction_site_workers_1080p.mp4} & 1920$\times$1080 & 1 & 33.22 & \textbf{30.1} & 1.00$\times$ & 0 alerts; bundled sample reference clip \\ \hline
-\nolinkurl{19832492-hd_1920_1080_25fps.mp4} & 1920$\times$1080 & 3 & 37.47 & \textbf{26.7} & 1.33$\times$ & 0 alerts; real-time 1080p ($\ge 25$ FPS) \\ \hline
-\nolinkurl{10810476-hd_1920_1080_30fps.mp4} & 1920$\times$1080 & 11 & 71.58 & 14.0 & 1.73$\times$ & 0 alerts; dense crowd CPU/Re-ID load \\ \hline
-\nolinkurl{15100676_2160_3840_30fps.mp4} & 2160$\times$3840 & 10 & 83.62 & 12.0 & 1.50$\times$ & 0 alerts; vertical 4K decode + Re-ID \\ \hline
-\nolinkurl{14842935_2160_3840_30fps.mp4} & 2160$\times$3840 & 9 & 104.17 & 9.6 & 1.56$\times$ & 1 bare-head alert; vertical 4K crowd \\ \hline
-\nolinkurl{13921040-uhd_3840_2160_30fps.mp4} & 3840$\times$2160 & 17 & 146.40 & 6.8 & 2.18$\times$ & 2 alerts; 4K decode + linear Re-ID limit \\ \hline
+\texttt{brickmasonry 11} & 568$\times$320 & 1 & 14.48 & \textbf{69.1} & 1.00$\times$ & 0 alerts; stable single-worker ID \\ \hline
+\texttt{real\_cctv\_unauthorized} & 768$\times$432 & 1 & 17.53 & \textbf{57.0} & 2.00$\times$ & \textbf{1 bare-head alert} confirmed ($K=8$) \\ \hline
+\texttt{concreting 10} & 406$\times$720 & 2 & 20.55 & \textbf{48.7} & 2.00$\times$ & 0 alerts; vertical mobile clip \\ \hline
+\texttt{19832500-hd (25fps)} & 1920$\times$1080 & 2 & 32.15 & \textbf{31.1} & 1.00$\times$ & 0 alerts; exact 2-worker ID stability \\ \hline
+\texttt{construction\_site\_workers} & 1920$\times$1080 & 1 & 33.22 & \textbf{30.1} & 1.00$\times$ & 0 alerts; bundled sample reference clip \\ \hline
+\texttt{19832492-hd (25fps)} & 1920$\times$1080 & 3 & 37.47 & \textbf{26.7} & 1.33$\times$ & 0 alerts; real-time 1080p ($\ge 25$ FPS) \\ \hline
+\texttt{10810476-hd (30fps)} & 1920$\times$1080 & 11 & 71.58 & 14.0 & 1.73$\times$ & 0 alerts; dense crowd CPU/Re-ID load \\ \hline
+\texttt{15100676 (9:16 4K)} & 2160$\times$3840 & 10 & 83.62 & 12.0 & 1.50$\times$ & 0 alerts; vertical 4K decode + Re-ID \\ \hline
+\texttt{14842935 (9:16 4K)} & 2160$\times$3840 & 9 & 104.17 & 9.6 & 1.56$\times$ & 1 bare-head alert; vertical 4K crowd \\ \hline
+\texttt{13921040-uhd (4K)} & 3840$\times$2160 & 17 & 146.40 & 6.8 & 2.18$\times$ & 2 alerts; 4K decode + linear Re-ID limit \\ \hline
 \hline
 \rowcolor{tblhl}
 \textbf{3,000-Frame Continuous Soak} & 1920$\times$1080 & 1--2 & 25.1--43.6 & 23.0--39.8 & $\le 2$ prof. & \textbf{$\Delta \text{VRAM} = +0.00$ MB} (104.2/358.0 MB); 8 temp IDs consolidated; 0 leaks \\ \hline
 \rowcolor{tblhl}
-\textbf{3 I/O Fault-Tolerance Probes} & WS / MP4 / RTSP & -- & -- & -- & -- & Multi-tab \texttt{/ws/webcam} ref-count OK (5/5); corrupt MP4 HTTP 400 (0 leaked files); dead RTSP fast-fail \textbf{1.52 s} HTTP 400 \\ \hline
+\textbf{3 I/O Fault-Tolerance Probes} & WS / MP4 / RTSP & -- & -- & -- & -- & Multi-tab \texttt{/ws/webcam} ref-count OK (5/5); corrupt MP4 HTTP~400 (0 leaked files); dead RTSP fast-fail \textbf{1.52 s} HTTP~400 \\ \hline
 \end{tabular}}
+\vspace{2pt}\par\noindent\scriptsize\raggedright\textit{Note:} Mean E2E latency above times the full \texttt{process\_next\_frame()} loop (CPU H.264 decode, detector, ByteTrack, Re-ID, Safety FSM, and OSD rendering: 33.22 ms / 30.1 FPS on \nolinkurl{construction_site_workers_1080p.mp4}), whereas Table~\ref{tab:ch6_e2e_paired} isolates detector, ByteTrack, and Re-ID on pre-decoded 1080p frames (15.22 ms / 65.7 FPS).
 \end{table}
 
 \FloatBarrier
