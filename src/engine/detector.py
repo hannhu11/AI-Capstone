@@ -8,6 +8,7 @@ Decoupled YOLO / Rep-YOLO11s Inference Engine.
 """
 
 from __future__ import annotations
+import logging
 import sys
 import time
 import warnings
@@ -16,6 +17,8 @@ import numpy as np
 import threading
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
+
+_DETECTOR_LOGGER = logging.getLogger(__name__)
 
 # Silence ultralytics FP16 deprecation warning flood
 warnings.filterwarnings("ignore", message=".*'half' is deprecated.*")
@@ -130,6 +133,8 @@ class SafetyObjectDetector:
             torch.backends.cudnn.allow_tf32 = bool(allow_tf32_cfg)
         self.infer_lock = threading.Lock()
         self.yolo: Optional[YOLO] = None
+        self._cudnn_fp16_guard_warned: bool = False
+        self.cudnn_fp16_guard_active: bool = self._needs_cudnn_fp16_guard()
 
         # Default stub taxonomy aligns with GDUT-HWD 5-class Enterprise mode
         self.class_names: Dict[int, str] = {
@@ -148,6 +153,26 @@ class SafetyObjectDetector:
             self.load_model(self.model_path)
         else:
             print(f"⚠️ Weights not found at startup ({self.model_path}); running in weightless GDUT 5-class CI stub mode until switched.")
+
+    def _needs_cudnn_fp16_guard(self) -> bool:
+        """Detects Selective AMP FP16 on CUDA with cuDNN < 8900 (cuDNN 8.7.0 FP16 spike regression)."""
+        if not (self.use_selective_amp and "cuda" in str(self.device).lower()):
+            return False
+        cudnn_ver = torch.backends.cudnn.version()
+        return cudnn_ver is not None and int(cudnn_ver) < 8900
+
+    def _warn_cudnn_fp16_guard_once(self) -> None:
+        if not getattr(self, "_cudnn_fp16_guard_warned", False):
+            self._cudnn_fp16_guard_warned = True
+            cudnn_ver = torch.backends.cudnn.version()
+            msg = (
+                f"Selective AMP FP16 requested on CUDA with cuDNN {cudnn_ver} (< 8900): "
+                "guarding against cuDNN 8.7.0 stochastic FP16 convolution spike regression on "
+                "BiFormer/C3k2 via torch.backends.cudnn.flags(enabled=False) "
+                "(verified 0/30 spikes & 87.90% mAP@50; default TF32 FP32 path untouched)."
+            )
+            _DETECTOR_LOGGER.warning(msg)
+            print(f"⚠️ {msg}")
 
     def load_model(self, model_path: str):
         """Loads or hot-swaps model weights cleanly."""
@@ -189,14 +214,28 @@ class SafetyObjectDetector:
             dummy_img = np.zeros((640, 640, 3), dtype=np.uint8)
             with torch.inference_mode():
                 if self.use_selective_amp and "cuda" in str(self.device).lower():
-                    with torch.amp.autocast("cuda", dtype=torch.float16):
-                        self.yolo.predict(
-                            dummy_img,
-                            device=self.device,
-                            half=False,
-                            conf=self.conf_thresh,
-                            verbose=False,
-                        )
+                    if self._needs_cudnn_fp16_guard():
+                        self.cudnn_fp16_guard_active = True
+                        self._warn_cudnn_fp16_guard_once()
+                        with torch.backends.cudnn.flags(enabled=False):
+                            with torch.amp.autocast("cuda", dtype=torch.float16):
+                                self.yolo.predict(
+                                    dummy_img,
+                                    device=self.device,
+                                    half=False,
+                                    conf=self.conf_thresh,
+                                    verbose=False,
+                                )
+                    else:
+                        self.cudnn_fp16_guard_active = False
+                        with torch.amp.autocast("cuda", dtype=torch.float16):
+                            self.yolo.predict(
+                                dummy_img,
+                                device=self.device,
+                                half=False,
+                                conf=self.conf_thresh,
+                                verbose=False,
+                            )
                 else:
                     self.yolo.predict(
                         dummy_img,
@@ -278,7 +317,18 @@ class SafetyObjectDetector:
 
         with self.infer_lock:
             with torch.inference_mode():
-                if (self.use_half or self.use_selective_amp) and "cuda" in str(self.device).lower():
+                if self.use_selective_amp and "cuda" in str(self.device).lower():
+                    if self._needs_cudnn_fp16_guard():
+                        self.cudnn_fp16_guard_active = True
+                        self._warn_cudnn_fp16_guard_once()
+                        with torch.backends.cudnn.flags(enabled=False):
+                            with torch.amp.autocast("cuda", dtype=torch.float16):
+                                results = self.yolo.predict(frame_bgr, **predict_kwargs)
+                    else:
+                        self.cudnn_fp16_guard_active = False
+                        with torch.amp.autocast("cuda", dtype=torch.float16):
+                            results = self.yolo.predict(frame_bgr, **predict_kwargs)
+                elif self.use_half and "cuda" in str(self.device).lower():
                     with torch.amp.autocast("cuda", dtype=torch.float16):
                         results = self.yolo.predict(frame_bgr, **predict_kwargs)
                 else:

@@ -17,10 +17,12 @@ import io
 import os
 import cv2
 import queue
+import socket
 import time
 import copy
 import torch
 import threading
+import urllib.parse
 import weakref
 import numpy as np
 from pathlib import Path
@@ -228,6 +230,7 @@ class CCTVSurveillancePipeline:
         self.total_frames: int = 0
         self.source_type: str = "video"
         self._external_webcam_active: bool = False
+        self._active_webcam_clients: int = 0
         self._pending_seek_frame: Optional[int] = None
         self._last_raw_frame: Optional[np.ndarray] = None
         self._last_worker_reports: List[Dict[str, Any]] = []
@@ -310,6 +313,27 @@ class CCTVSurveillancePipeline:
             return "rtsp"
         return "video"
 
+    @staticmethod
+    def probe_network_stream_reachable(src_str: str, timeout_sec: float = 1.5) -> Tuple[bool, str]:
+        """Fast TCP reachability pre-check preventing OpenCV FFmpeg 30s blocking hang on dead RTSP/HTTP URLs."""
+        parsed = urllib.parse.urlparse(str(src_str or "").strip())
+        scheme = (parsed.scheme or "").lower()
+        if scheme not in ("rtsp", "rtsps", "http", "https"):
+            return True, "local"
+        host = parsed.hostname
+        if not host:
+            return False, "missing stream hostname"
+        default_ports = {"rtsp": 554, "rtsps": 322, "http": 80, "https": 443}
+        try:
+            port = int(parsed.port or default_ports.get(scheme, 554))
+        except ValueError:
+            return False, "invalid stream port"
+        try:
+            with socket.create_connection((host, port), timeout=float(timeout_sec)):
+                return True, "ok"
+        except OSError as exc:
+            return False, str(exc)
+
     def _open_capture_device(self, src_str: str) -> Optional[cv2.VideoCapture]:
         if src_str == "browser_webcam":
             return None
@@ -326,6 +350,24 @@ class CCTVSurveillancePipeline:
                 if cap is not None:
                     cap.release()
             return cv2.VideoCapture(cam_idx)
+        if src_str.startswith(("rtsp://", "rtsps://", "http://", "https://")):
+            reachable, reason = self.probe_network_stream_reachable(src_str, timeout_sec=1.5)
+            if not reachable:
+                print(f"⚠️ Fast-fail unreachable stream ({reason}): {src_str}")
+                return None
+            try:
+                return cv2.VideoCapture(
+                    src_str,
+                    cv2.CAP_FFMPEG,
+                    [
+                        cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
+                        2500,
+                        cv2.CAP_PROP_READ_TIMEOUT_MSEC,
+                        2500,
+                    ],
+                )
+            except Exception:
+                return cv2.VideoCapture(src_str)
         return cv2.VideoCapture(src_str)
 
     def _init_video_capture(self):
@@ -422,15 +464,38 @@ class CCTVSurveillancePipeline:
             self._refresh_read_caches_unlocked()
             print(f"📹 Switched Source to: {new_source} (Mode={getattr(self, 'source_type', 'video')})")
 
-    def begin_browser_webcam_session(self):
-        """Resets tracker, Re-ID gallery, safety engine, and rolling FPS for a fresh /ws/webcam session."""
+    def begin_browser_webcam_session(self) -> int:
+        """
+        Ref-counted `/ws/webcam` client entry (`_active_webcam_clients`).
+        Resets tracker/Re-ID/safety metrics only on 0 -> 1 transitions so a second
+        concurrent browser tab never wipes an active tab's live Re-ID session.
+        """
         with self.lock:
+            prev_clients = int(getattr(self, "_active_webcam_clients", 0))
+            self._active_webcam_clients = prev_clients + 1
             self.source_path = "browser_webcam"
             config.video_source = "browser_webcam"
             self._external_webcam_active = True
-            self._reset_session_metrics(clear_focus=True)
-            self._init_video_capture()
+            if prev_clients == 0:
+                self._reset_session_metrics(clear_focus=True)
+                self._init_video_capture()
+            else:
+                self.source_type = "browser_webcam"
             self._refresh_read_caches_unlocked()
+            return self._active_webcam_clients
+
+    def end_browser_webcam_session(self) -> int:
+        """
+        Ref-counted `/ws/webcam` client exit. Preserves `_external_webcam_active=True`
+        while any peer tab remains connected (or until explicit `switch_source()` restores a clip).
+        """
+        with self.lock:
+            cur_clients = int(getattr(self, "_active_webcam_clients", 0))
+            self._active_webcam_clients = max(0, cur_clients - 1)
+            if self._active_webcam_clients > 0:
+                self._external_webcam_active = True
+            self._refresh_read_caches_unlocked()
+            return self._active_webcam_clients
 
     def _sync_tracker_thresholds(self) -> None:
         """Synchronize ByteTrack entry thresholds with conf_threshold and none_conf_threshold."""

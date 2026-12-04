@@ -1657,3 +1657,204 @@ def test_dashboard_auto_recovers_stale_browser_webcam_on_reload():
     assert "STATE.backendVideoSource === 'browser_webcam'" in boot_body
     assert "switchSelectedVideo(defaultClip, { skipSetMode: true })" in boot_body
     assert "pagehide" in boot_body and "stopBrowserWebcam()" in boot_body
+
+
+def test_selective_amp_cudnn87_runtime_guard_preserves_tf32_default(monkeypatch, caplog):
+    """
+    Verifies runtime cuDNN < 8900 FP16 guard inside SafetyObjectDetector.predict():
+      1) Default TF32 FP32 path (`use_selective_amp=False`) is 100% untouched (cuDNN stays enabled, 0 warnings).
+      2) `use_selective_amp=True` + cuDNN 8700 emits a WARNING and runs under `cudnn.flags(enabled=False)`.
+      3) `use_selective_amp=True` + cuDNN 8907 keeps cuDNN enabled inside AMP autocast with 0 warnings.
+    """
+    import contextlib
+    import logging
+    import torch
+    from src.engine.detector import SafetyObjectDetector
+
+    events: list[dict] = []
+
+    class _FakeYolo:
+        def predict(self, _frame, **_kwargs):
+            events.append({"cudnn_enabled": bool(torch.backends.cudnn.enabled)})
+            return []
+
+    autocast_calls: list[tuple] = []
+
+    @contextlib.contextmanager
+    def _fake_autocast(device_type, dtype=None):
+        autocast_calls.append((device_type, dtype))
+        yield
+
+    monkeypatch.setattr(torch.amp, "autocast", _fake_autocast)
+    orig_cudnn_enabled = bool(torch.backends.cudnn.enabled)
+    torch.backends.cudnn.enabled = True
+    try:
+        frame = np.zeros((320, 320, 3), dtype=np.uint8)
+
+        # Case 1: Default TF32 FP32 production path on CUDA + cuDNN 8700 -> untouched
+        monkeypatch.setattr(torch.backends.cudnn, "version", lambda: 8700)
+        det_tf32 = SafetyObjectDetector(model_path="nonexistent_stub.pt", device="cpu", use_half=False, use_selective_amp=False)
+        det_tf32.device = "cuda:0"
+        det_tf32.use_selective_amp = False
+        det_tf32.yolo = _FakeYolo()
+        events.clear()
+        autocast_calls.clear()
+        with caplog.at_level(logging.WARNING, logger="src.engine.detector"):
+            caplog.clear()
+            det_tf32.predict(frame)
+        assert det_tf32._needs_cudnn_fp16_guard() is False
+        assert events == [{"cudnn_enabled": True}]
+        assert autocast_calls == []
+        assert len(caplog.records) == 0
+
+        # Case 2: Selective AMP FP16 on CUDA + cuDNN 8700 -> guard activates & restores cuDNN flag
+        det_amp87 = SafetyObjectDetector(model_path="nonexistent_stub.pt", device="cpu", use_half=False, use_selective_amp=False)
+        det_amp87.device = "cuda:0"
+        det_amp87.use_selective_amp = True
+        det_amp87.yolo = _FakeYolo()
+        events.clear()
+        autocast_calls.clear()
+        with caplog.at_level(logging.WARNING, logger="src.engine.detector"):
+            caplog.clear()
+            det_amp87.predict(frame)
+            det_amp87.predict(frame)
+        assert det_amp87._needs_cudnn_fp16_guard() is True
+        assert det_amp87.cudnn_fp16_guard_active is True
+        assert events == [{"cudnn_enabled": False}, {"cudnn_enabled": False}]
+        assert bool(torch.backends.cudnn.enabled) is True
+        assert len(autocast_calls) == 2 and autocast_calls[0] == ("cuda", torch.float16)
+        assert len(caplog.records) == 1
+        assert "8700" in caplog.records[0].message and "BiFormer/C3k2" in caplog.records[0].message
+
+        # Case 3: Selective AMP FP16 on CUDA + cuDNN 8907 (>= 8900) -> cuDNN stays enabled, 0 warnings
+        monkeypatch.setattr(torch.backends.cudnn, "version", lambda: 8907)
+        det_amp89 = SafetyObjectDetector(model_path="nonexistent_stub.pt", device="cpu", use_half=False, use_selective_amp=False)
+        det_amp89.device = "cuda:0"
+        det_amp89.use_selective_amp = True
+        det_amp89.yolo = _FakeYolo()
+        events.clear()
+        autocast_calls.clear()
+        with caplog.at_level(logging.WARNING, logger="src.engine.detector"):
+            caplog.clear()
+            det_amp89.predict(frame)
+        assert det_amp89._needs_cudnn_fp16_guard() is False
+        assert det_amp89.cudnn_fp16_guard_active is False
+        assert events == [{"cudnn_enabled": True}]
+        assert len(autocast_calls) == 1
+        assert len(caplog.records) == 0
+    finally:
+        torch.backends.cudnn.enabled = orig_cudnn_enabled
+
+
+def test_adversarial_multitab_ws_corrupt_upload_and_dead_rtsp():
+    """
+    Regression test for 3 adversarial Camera/Video edge cases:
+      1) Concurrent Multi-Tab `/ws/webcam`: Tab B connecting does NOT wipe Tab A's active Re-ID gallery,
+         and closing Tab A while Tab B stays connected preserves `_external_webcam_active=True` and Tab B streaming.
+      2) Corrupt / empty / disallowed uploads to `POST /api/upload_video` return HTTP 400 and leave 0 junk files.
+      3) Unreachable RTSP (`rtsp://127.0.0.1:19999/dead`) fails fast (< 5s) with HTTP 400 without corrupting active source.
+    """
+    import time as _t
+    from pathlib import Path as _Path
+    from src.engine.pipeline import cctv_pipeline
+
+    client = TestClient(app)
+    pipe = cctv_pipeline._get_instance()
+    orig_source = str(getattr(pipe, "source_path", "video_test/construction_site_workers_1080p.mp4"))
+    mp4_source = "video_test/construction_site_workers_1080p.mp4"
+
+    img_360 = _make_person_scene(width=640, height=360)
+    ok_enc, buf = cv2.imencode(".jpg", img_360, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
+    assert ok_enc
+    frame_bytes = buf.tobytes()
+
+    vt_dir = _Path(__file__).resolve().parent.parent / "video_test"
+    before_files = set(p.name for p in vt_dir.glob("*"))
+
+    try:
+        # 1. Multi-Tab /ws/webcam Contention (Tab A + Tab B concurrent; close Tab A first!)
+        ws_a_cm = client.websocket_connect("/ws/webcam?resolution=480p&device_label=TabA&return_image=false")
+        ws_a = ws_a_cm.__enter__()
+        try:
+            assert pipe._active_webcam_clients == 1
+            ws_a.send_bytes(frame_bytes)
+            r_a1 = ws_a.receive_json()
+            assert r_a1["status"] == "ok"
+            # Populate a genuine confirmed Re-ID profile on Tab A
+            hb_a = np.array([216.0, 90.0, 264.0, 146.0], dtype=np.float32)
+            for fidx in range(8):
+                p_a = pipe.gdut_reid.associate(101, hb_a, "white", img_360, frame_idx=fidx, now_ts=100.0 + fidx * 0.04)
+                pipe.gdut_reid.update_frame_end([p_a.worker_id], fidx, now_ts=100.0 + fidx * 0.04)
+            assert 1 in pipe.gdut_reid.profiles
+
+            with client.websocket_connect("/ws/webcam?resolution=480p&device_label=TabB&return_image=false") as ws_b:
+                assert pipe._active_webcam_clients == 2
+                # Tab B MUST NOT wipe Tab A's live Re-ID gallery
+                assert 1 in pipe.gdut_reid.profiles
+
+                # Close Tab A FIRST while Tab B stays active!
+                ws_a_cm.__exit__(None, None, None)
+                ws_a = None
+                assert pipe._active_webcam_clients == 1
+                assert pipe._external_webcam_active is True
+
+                # Tab B continues streaming cleanly with intact Re-ID state
+                ws_b.send_bytes(frame_bytes)
+                r_b1 = ws_b.receive_json()
+                assert r_b1["status"] == "ok"
+                assert 1 in pipe.gdut_reid.profiles
+        finally:
+            if ws_a is not None:
+                ws_a_cm.__exit__(None, None, None)
+
+        assert pipe._active_webcam_clients == 0
+
+        # Fresh reconnect after ALL tabs closed (0 -> 1) MUST reset gallery cleanly
+        with client.websocket_connect("/ws/webcam?resolution=480p&device_label=TabC&return_image=false") as ws_c:
+            assert pipe._active_webcam_clients == 1
+            assert len(pipe.gdut_reid.profiles) == 0
+            ws_c.send_bytes(frame_bytes)
+            assert ws_c.receive_json()["status"] == "ok"
+        assert pipe._active_webcam_clients == 0
+
+        # Restore known MP4 source before testing upload & dead RTSP rejection
+        r_restore = client.post("/api/switch_source", json={"video_source": mp4_source})
+        assert r_restore.status_code == 200
+        active_before = str(pipe.source_path)
+
+        # 2. Corrupt, empty, and bad-extension uploads -> HTTP 400 + 0 stray files on disk
+        r_empty = client.post(
+            "/api/upload_video",
+            files={"file": ("_test_empty_adv.mp4", b"", "video/mp4")},
+        )
+        assert r_empty.status_code == 400
+
+        r_corrupt = client.post(
+            "/api/upload_video",
+            files={"file": ("_test_corrupt_adv.mp4", b"NOT_A_VALID_MP4_PAYLOAD_12345", "video/mp4")},
+        )
+        assert r_corrupt.status_code == 400
+
+        r_badext = client.post(
+            "/api/upload_video",
+            files={"file": ("_test_badext.txt", b"hello", "text/plain")},
+        )
+        assert r_badext.status_code == 400
+
+        after_files = set(p.name for p in vt_dir.glob("*"))
+        assert after_files == before_files, f"Stray upload files leaked in video_test/: {after_files - before_files}"
+        assert str(pipe.source_path) == active_before
+
+        # 3. Dead RTSP URL -> fast-fail (< 5.0s) HTTP 400 + active source untouched
+        t0 = _t.perf_counter()
+        r_rtsp = client.post("/api/switch_source", json={"video_source": "rtsp://127.0.0.1:19999/dead"})
+        elapsed = _t.perf_counter() - t0
+        assert r_rtsp.status_code == 400
+        assert elapsed < 5.0, f"Dead RTSP took too long ({elapsed:.2f}s >= 5.0s)"
+        assert str(pipe.source_path) == active_before
+    finally:
+        if orig_source and orig_source != "browser_webcam":
+            try:
+                pipe.switch_source(orig_source)
+            except Exception:
+                pass

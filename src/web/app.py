@@ -15,8 +15,11 @@ from contextlib import asynccontextmanager
 import json
 import os
 import shutil
+import socket
+import tempfile
 import threading
 import time
+import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -615,12 +618,42 @@ async def list_available_videos():
     return {"videos": videos, "active_source": active_src}
 
 
+_ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
+
+
+def _probe_network_stream_tcp(target_url: str, timeout_sec: float = 1.5) -> tuple[bool, str]:
+    parsed = urllib.parse.urlparse(str(target_url or "").strip())
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in ("rtsp", "rtsps", "http", "https"):
+        return True, "local"
+    host = parsed.hostname
+    if not host:
+        return False, "missing hostname"
+    default_ports = {"rtsp": 554, "rtsps": 322, "http": 80, "https": 443}
+    try:
+        port = int(parsed.port or default_ports.get(scheme, 554))
+    except ValueError:
+        return False, "invalid port"
+    try:
+        with socket.create_connection((host, port), timeout=float(timeout_sec)):
+            return True, "ok"
+    except OSError as exc:
+        return False, str(exc)
+
+
 @app.post("/api/switch_source")
 @app.post("/api/controls/source")
 def switch_video_source(payload: SwitchSourcePayload):
-    target = payload.target_source
+    target = str(payload.target_source or "").strip()
     if not target:
         raise HTTPException(status_code=400, detail="Missing 'video_source' or 'source' field in request body")
+    if target.startswith(("rtsp://", "rtsps://", "http://", "https://")):
+        ok_net, reason = _probe_network_stream_tcp(target, timeout_sec=1.5)
+        if not ok_net:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unreachable network stream ({reason}): {target}",
+            )
     if SERVICE_MODE == "gateway":
         return _proxy_or_degraded("POST", "/api/switch_source", body={"video_source": target})
     cctv_pipeline.switch_source(target)
@@ -637,10 +670,50 @@ async def upload_video(file: UploadFile = File(...)):
     save_dir = PROJECT_ROOT / "video_test"
     save_dir.mkdir(exist_ok=True)
     safe_name = Path(file.filename or "uploaded_clip.mp4").name
+    ext = Path(safe_name).suffix.lower()
+    if ext not in _ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported video file extension '{ext}'. Allowed: {sorted(_ALLOWED_VIDEO_EXTENSIONS)}",
+        )
     dest_path = save_dir / safe_name
 
-    with open(dest_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    tmp_path: Optional[Path] = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=save_dir,
+            prefix=".tmp_upload_",
+            suffix=ext,
+            delete=False,
+        ) as tmp_f:
+            tmp_path = Path(tmp_f.name)
+            shutil.copyfileobj(file.file, tmp_f)
+
+        if tmp_path.stat().st_size <= 0:
+            raise HTTPException(status_code=400, detail="Empty video upload")
+
+        if cv2 is not None:
+            cap = cv2.VideoCapture(str(tmp_path))
+            try:
+                opened = bool(cap is not None and cap.isOpened())
+                ok_frame, first_frame = (cap.read() if opened else (False, None))
+            finally:
+                if cap is not None:
+                    cap.release()
+            if not opened or not ok_frame or first_frame is None or first_frame.size == 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Corrupted or unreadable video file (OpenCV failed to decode frames)",
+                )
+
+        os.replace(tmp_path, dest_path)
+        tmp_path = None
+    finally:
+        if tmp_path is not None and tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
 
     if SERVICE_MODE == "gateway":
         _proxy_or_degraded("POST", "/api/switch_source", body={"video_source": f"video_test/{safe_name}"})
@@ -870,9 +943,11 @@ async def webcam_websocket(websocket: WebSocket):
         await websocket.close(code=1013)
         return
     await websocket.accept()
+    registered_client = False
     if SERVICE_MODE != "gateway":
         try:
             cctv_pipeline.begin_browser_webcam_session()
+            registered_client = True
         except Exception:
             pass
     query_params = websocket.query_params
@@ -947,6 +1022,12 @@ async def webcam_websocket(websocket: WebSocket):
             await websocket.close()
         except Exception:
             pass
+    finally:
+        if registered_client and SERVICE_MODE != "gateway":
+            try:
+                cctv_pipeline.end_browser_webcam_session()
+            except Exception:
+                pass
 
 
 # ------------------------------------------------------------------

@@ -46,8 +46,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate Docker Compose configuration & build slim Gateway image
+      - name: Validate Compose configs, BuildKit lint GPU & Gateway Dockerfiles, build Gateway & verify requirements_docker.txt
         run: |
           docker compose -f docker-compose.edge-simulation.yml config -q
           docker compose -f docker-compose.enterprise.yml config -q
+          docker build --check -f Dockerfile .
+          docker build --check -f Dockerfile.gateway .
           docker build -f Dockerfile.gateway -t aegis-gateway:ci-check .
+          docker run --rm aegis-gateway:ci-check python -c "import fastapi, uvicorn, httpx, sqlalchemy, psycopg2, psutil, src.web.app; print('GATEWAY_IMPORT_OK', fastapi.__version__)"
+          docker run --rm -v "$PWD/requirements_docker.txt:/tmp/requirements_docker.txt:ro" python:3.10-slim sh -c "pip install --no-cache-dir --dry-run -r /tmp/requirements_docker.txt"
