@@ -1,0 +1,2100 @@
+{
+  "audit_id": "2A_fulltest_amp_parity_1587",
+  "description": "Full-test (1,587 official GDUT-HWD images, 9,574 boxes, rect=True matching Kaggle YOLO.val() protocol) accuracy, latency, and VRAM parity across Strict FP32, TF32 FP32 (VMS production default), Selective CUDA AMP FP16 (B=1 live CCTV and B=8 with cudnn.deterministic=True), plus diagnostic documentation of the cuDNN 8.7.0 non-deterministic batched FP16 convolution overflow hazard on PyTorch 2.0.0+cu118.",
+  "metadata": {
+    "generated_utc": "2026-12-04T18:08:48.822377+00:00",
+    "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "torch_version": "2.0.0+cu118",
+    "cuda_version": "11.8",
+    "ultralytics_version": "8.3.91",
+    "checkpoint_rel": "Output/GDUT_Bộ số 1_stage2-full-train-run-a6/deploy_weights/rep_yolo11s_gdut_a6_deploy.pt",
+    "checkpoint_bytes": 38330403,
+    "checkpoint_sha256": "d422dd1d826c3bc2292d4074dba8bc52db2a7115baef0fd74310a25a3050b100",
+    "dataset": {
+      "archive_rel": "Research_Code_Results ( Của Thành chuẩn bị )/00_FPT_Portal_Submission_Ready/Others/Dataset_GDUT_HWD_Clean.zip",
+      "canonical_manifest_sha256": "ce2a883e0b5050edb96d494218e85a9d16ea04b9a19dc5723c572cb502edfe9c",
+      "split": "official_test",
+      "test_images": 1587,
+      "test_labels": 1587,
+      "test_boxes": 9574,
+      "class_names": [
+        "blue",
+        "white",
+        "yellow",
+        "red",
+        "none"
+      ],
+      "class_box_counts": {
+        "blue": 1361,
+        "white": 1968,
+        "yellow": 1962,
+        "red": 2083,
+        "none": 2200
+      }
+    },
+    "kaggle_official_reference": {
+      "source": "nvthanh2004/gdut-final-test-evaluation (Kaggle T4 FP32, A6_yolo11s)",
+      "mAP50": 0.8893793717301739,
+      "mAP50_95": 0.580824610166841,
+      "precision": 0.901941923546446,
+      "recall": 0.8428074180433992,
+      "per_class_ap50": {
+        "blue": 0.8975476312143126,
+        "white": 0.8912664783326767,
+        "yellow": 0.9265581567724187,
+        "red": 0.8857720868757729,
+        "none": 0.8457525054556887
+      },
+      "per_class_ap50_95": {
+        "blue": 0.5943382304157507,
+        "white": 0.5951238054547785,
+        "yellow": 0.6066624249649031,
+        "red": 0.5738515619121894,
+        "none": 0.534147028086583
+      }
+    }
+  },
+  "modes": {
+    "strict_fp32": {
+      "pass_name": "2A_strict_fp32_rect",
+      "config": {
+        "allow_tf32": false,
+        "selective_amp_fp16": false,
+        "cudnn_deterministic": false,
+        "rect": true,
+        "agnostic_nms": false,
+        "conf": 0.001,
+        "iou": 0.7,
+        "imgsz": 640,
+        "batch": 8,
+        "half_weights": false
+      },
+      "metrics": {
+        "seen_images": 1587,
+        "overall": {
+          "precision": 0.901775,
+          "recall": 0.84233,
+          "f1": 0.871039,
+          "mAP50": 0.896333,
+          "mAP50_95": 0.595769
+        },
+        "per_class": {
+          "blue": {
+            "precision": 0.903352,
+            "recall": 0.865318,
+            "f1": 0.883926,
+            "AP50": 0.90432,
+            "AP50_95": 0.608219
+          },
+          "white": {
+            "precision": 0.887066,
+            "recall": 0.866099,
+            "f1": 0.876457,
+            "AP50": 0.898277,
+            "AP50_95": 0.610509
+          },
+          "yellow": {
+            "precision": 0.911931,
+            "recall": 0.881365,
+            "f1": 0.896387,
+            "AP50": 0.929445,
+            "AP50_95": 0.619476
+          },
+          "red": {
+            "precision": 0.894011,
+            "recall": 0.826082,
+            "f1": 0.858705,
+            "AP50": 0.893375,
+            "AP50_95": 0.590112
+          },
+          "none": {
+            "precision": 0.912513,
+            "recall": 0.772786,
+            "f1": 0.836857,
+            "AP50": 0.856246,
+            "AP50_95": 0.55053
+          }
+        },
+        "speed_ms_per_image": {
+          "preprocess": 0.4967,
+          "inference": 13.1912,
+          "loss": 0.002,
+          "postprocess": 1.5244
+        },
+        "effective_inference_fps": 75.81,
+        "peak_cuda_vram_mb": 514.18,
+        "wall_clock_sec": 63.84
+      },
+      "confusion_matrix_conf025_iou045": {
+        "labels": [
+          "blue",
+          "white",
+          "yellow",
+          "red",
+          "none",
+          "background"
+        ],
+        "axis_convention": "rows=predicted_class, cols=ground_truth_class (Ultralytics standard)",
+        "raw_counts": [
+          [
+            1191,
+            17,
+            6,
+            5,
+            16,
+            158
+          ],
+          [
+            23,
+            1731,
+            28,
+            17,
+            28,
+            225
+          ],
+          [
+            3,
+            18,
+            1757,
+            24,
+            5,
+            216
+          ],
+          [
+            15,
+            10,
+            34,
+            1789,
+            25,
+            226
+          ],
+          [
+            16,
+            13,
+            4,
+            8,
+            1753,
+            211
+          ],
+          [
+            113,
+            179,
+            133,
+            240,
+            373,
+            0
+          ]
+        ],
+        "col_normalized_recall": [
+          [
+            0.875092,
+            0.008638,
+            0.003058,
+            0.0024,
+            0.007273,
+            0.15251
+          ],
+          [
+            0.016899,
+            0.879573,
+            0.014271,
+            0.008161,
+            0.012727,
+            0.217181
+          ],
+          [
+            0.002204,
+            0.009146,
+            0.895515,
+            0.011522,
+            0.002273,
+            0.208494
+          ],
+          [
+            0.011021,
+            0.005081,
+            0.017329,
+            0.858857,
+            0.011364,
+            0.218147
+          ],
+          [
+            0.011756,
+            0.006606,
+            0.002039,
+            0.003841,
+            0.796818,
+            0.203668
+          ],
+          [
+            0.083027,
+            0.090955,
+            0.067788,
+            0.115218,
+            0.169545,
+            0.0
+          ]
+        ],
+        "inter_color_confusion": {
+          "total_off_diagonal_count": 200,
+          "total_helmet_gt_boxes": 7374,
+          "off_diagonal_rate_pct": 2.7122,
+          "pairs": {
+            "gt_white__pred_blue": 17,
+            "gt_yellow__pred_blue": 6,
+            "gt_red__pred_blue": 5,
+            "gt_blue__pred_white": 23,
+            "gt_yellow__pred_white": 28,
+            "gt_red__pred_white": 17,
+            "gt_blue__pred_yellow": 3,
+            "gt_white__pred_yellow": 18,
+            "gt_red__pred_yellow": 24,
+            "gt_blue__pred_red": 15,
+            "gt_white__pred_red": 10,
+            "gt_yellow__pred_red": 34
+          }
+        },
+        "helmet_vs_none_confusion": {
+          "helmet_pred_as_none_total": 41,
+          "none_pred_as_helmet_total": 74,
+          "helmet_pred_as_none": {
+            "gt_blue__pred_none": 16,
+            "gt_white__pred_none": 13,
+            "gt_yellow__pred_none": 4,
+            "gt_red__pred_none": 8
+          },
+          "none_pred_as_helmet": {
+            "gt_none__pred_blue": 16,
+            "gt_none__pred_white": 28,
+            "gt_none__pred_yellow": 5,
+            "gt_none__pred_red": 25
+          }
+        },
+        "background_summary": {
+          "total_fp_from_background": 1036,
+          "total_fn_missed_to_background": 1038
+        },
+        "operating_point_summary": {
+          "micro_precision": 0.858859,
+          "micro_recall": 0.85868,
+          "micro_f1": 0.858769,
+          "macro_precision": 0.858739,
+          "macro_recall": 0.861171,
+          "macro_f1": 0.859453,
+          "total_tp": 8221,
+          "total_fp": 1351,
+          "total_fn": 1353
+        },
+        "operating_point_per_class": {
+          "blue": {
+            "tp": 1191,
+            "fp_total": 202,
+            "fp_background": 158,
+            "fp_misclassified_from_other_class": 44,
+            "fn_total": 170,
+            "fn_missed_to_background": 113,
+            "fn_misclassified_as_other_class": 57,
+            "gt_boxes": 1361,
+            "pred_boxes": 1393,
+            "precision": 0.854989,
+            "recall": 0.875092,
+            "f1": 0.864924
+          },
+          "white": {
+            "tp": 1731,
+            "fp_total": 321,
+            "fp_background": 225,
+            "fp_misclassified_from_other_class": 96,
+            "fn_total": 237,
+            "fn_missed_to_background": 179,
+            "fn_misclassified_as_other_class": 58,
+            "gt_boxes": 1968,
+            "pred_boxes": 2052,
+            "precision": 0.843567,
+            "recall": 0.879573,
+            "f1": 0.861194
+          },
+          "yellow": {
+            "tp": 1757,
+            "fp_total": 266,
+            "fp_background": 216,
+            "fp_misclassified_from_other_class": 50,
+            "fn_total": 205,
+            "fn_missed_to_background": 133,
+            "fn_misclassified_as_other_class": 72,
+            "gt_boxes": 1962,
+            "pred_boxes": 2023,
+            "precision": 0.868512,
+            "recall": 0.895515,
+            "f1": 0.881807
+          },
+          "red": {
+            "tp": 1789,
+            "fp_total": 310,
+            "fp_background": 226,
+            "fp_misclassified_from_other_class": 84,
+            "fn_total": 294,
+            "fn_missed_to_background": 240,
+            "fn_misclassified_as_other_class": 54,
+            "gt_boxes": 2083,
+            "pred_boxes": 2099,
+            "precision": 0.852311,
+            "recall": 0.858857,
+            "f1": 0.855571
+          },
+          "none": {
+            "tp": 1753,
+            "fp_total": 252,
+            "fp_background": 211,
+            "fp_misclassified_from_other_class": 41,
+            "fn_total": 447,
+            "fn_missed_to_background": 373,
+            "fn_misclassified_as_other_class": 74,
+            "gt_boxes": 2200,
+            "pred_boxes": 2005,
+            "precision": 0.874314,
+            "recall": 0.796818,
+            "f1": 0.833769
+          }
+        }
+      },
+      "amp_runtime_guard_audit": {
+        "selective_amp_requested": false,
+        "allow_tf32_effective": false,
+        "cudnn_version": 8700,
+        "cudnn_deterministic": false,
+        "model_forward_calls": 202,
+        "autocast_active_in_repconv_calls": 0,
+        "coordconv_guard_fp32_calls": 200,
+        "biformer_guard_fp32_calls": 200,
+        "coordconv_non_fp32_violations": 0,
+        "biformer_non_fp32_violations": 0
+      },
+      "duplicate_overlap_audit": null
+    },
+    "tf32_fp32_vms_default": {
+      "pass_name": "2A_tf32_fp32_vms_default",
+      "config": {
+        "allow_tf32": true,
+        "selective_amp_fp16": false,
+        "cudnn_deterministic": false,
+        "rect": true,
+        "agnostic_nms": false,
+        "conf": 0.001,
+        "iou": 0.7,
+        "imgsz": 640,
+        "batch": 8,
+        "half_weights": false
+      },
+      "metrics": {
+        "seen_images": 1587,
+        "overall": {
+          "precision": 0.90168,
+          "recall": 0.842457,
+          "f1": 0.871063,
+          "mAP50": 0.896294,
+          "mAP50_95": 0.59581
+        },
+        "per_class": {
+          "blue": {
+            "precision": 0.902473,
+            "recall": 0.86554,
+            "f1": 0.883621,
+            "AP50": 0.90427,
+            "AP50_95": 0.6082
+          },
+          "white": {
+            "precision": 0.887087,
+            "recall": 0.866279,
+            "f1": 0.876559,
+            "AP50": 0.898333,
+            "AP50_95": 0.610587
+          },
+          "yellow": {
+            "precision": 0.912274,
+            "recall": 0.881244,
+            "f1": 0.896491,
+            "AP50": 0.929456,
+            "AP50_95": 0.619469
+          },
+          "red": {
+            "precision": 0.894043,
+            "recall": 0.826362,
+            "f1": 0.858871,
+            "AP50": 0.893118,
+            "AP50_95": 0.590239
+          },
+          "none": {
+            "precision": 0.91252,
+            "recall": 0.77286,
+            "f1": 0.836904,
+            "AP50": 0.856292,
+            "AP50_95": 0.550556
+          }
+        },
+        "speed_ms_per_image": {
+          "preprocess": 0.3555,
+          "inference": 10.6679,
+          "loss": 0.0015,
+          "postprocess": 1.0622
+        },
+        "effective_inference_fps": 93.74,
+        "peak_cuda_vram_mb": 536.75,
+        "wall_clock_sec": 44.71
+      },
+      "confusion_matrix_conf025_iou045": {
+        "labels": [
+          "blue",
+          "white",
+          "yellow",
+          "red",
+          "none",
+          "background"
+        ],
+        "axis_convention": "rows=predicted_class, cols=ground_truth_class (Ultralytics standard)",
+        "raw_counts": [
+          [
+            1191,
+            17,
+            6,
+            5,
+            16,
+            158
+          ],
+          [
+            23,
+            1731,
+            28,
+            17,
+            28,
+            224
+          ],
+          [
+            3,
+            18,
+            1757,
+            24,
+            5,
+            215
+          ],
+          [
+            15,
+            10,
+            33,
+            1789,
+            25,
+            226
+          ],
+          [
+            16,
+            13,
+            5,
+            8,
+            1752,
+            211
+          ],
+          [
+            113,
+            179,
+            133,
+            240,
+            374,
+            0
+          ]
+        ],
+        "col_normalized_recall": [
+          [
+            0.875092,
+            0.008638,
+            0.003058,
+            0.0024,
+            0.007273,
+            0.152805
+          ],
+          [
+            0.016899,
+            0.879573,
+            0.014271,
+            0.008161,
+            0.012727,
+            0.216634
+          ],
+          [
+            0.002204,
+            0.009146,
+            0.895515,
+            0.011522,
+            0.002273,
+            0.20793
+          ],
+          [
+            0.011021,
+            0.005081,
+            0.01682,
+            0.858857,
+            0.011364,
+            0.218569
+          ],
+          [
+            0.011756,
+            0.006606,
+            0.002548,
+            0.003841,
+            0.796364,
+            0.204062
+          ],
+          [
+            0.083027,
+            0.090955,
+            0.067788,
+            0.115218,
+            0.17,
+            0.0
+          ]
+        ],
+        "inter_color_confusion": {
+          "total_off_diagonal_count": 199,
+          "total_helmet_gt_boxes": 7374,
+          "off_diagonal_rate_pct": 2.6987,
+          "pairs": {
+            "gt_white__pred_blue": 17,
+            "gt_yellow__pred_blue": 6,
+            "gt_red__pred_blue": 5,
+            "gt_blue__pred_white": 23,
+            "gt_yellow__pred_white": 28,
+            "gt_red__pred_white": 17,
+            "gt_blue__pred_yellow": 3,
+            "gt_white__pred_yellow": 18,
+            "gt_red__pred_yellow": 24,
+            "gt_blue__pred_red": 15,
+            "gt_white__pred_red": 10,
+            "gt_yellow__pred_red": 33
+          }
+        },
+        "helmet_vs_none_confusion": {
+          "helmet_pred_as_none_total": 42,
+          "none_pred_as_helmet_total": 74,
+          "helmet_pred_as_none": {
+            "gt_blue__pred_none": 16,
+            "gt_white__pred_none": 13,
+            "gt_yellow__pred_none": 5,
+            "gt_red__pred_none": 8
+          },
+          "none_pred_as_helmet": {
+            "gt_none__pred_blue": 16,
+            "gt_none__pred_white": 28,
+            "gt_none__pred_yellow": 5,
+            "gt_none__pred_red": 25
+          }
+        },
+        "background_summary": {
+          "total_fp_from_background": 1034,
+          "total_fn_missed_to_background": 1039
+        },
+        "operating_point_summary": {
+          "micro_precision": 0.859024,
+          "micro_recall": 0.858575,
+          "micro_f1": 0.8588,
+          "macro_precision": 0.858888,
+          "macro_recall": 0.86108,
+          "macro_f1": 0.859486,
+          "total_tp": 8220,
+          "total_fp": 1349,
+          "total_fn": 1354
+        },
+        "operating_point_per_class": {
+          "blue": {
+            "tp": 1191,
+            "fp_total": 202,
+            "fp_background": 158,
+            "fp_misclassified_from_other_class": 44,
+            "fn_total": 170,
+            "fn_missed_to_background": 113,
+            "fn_misclassified_as_other_class": 57,
+            "gt_boxes": 1361,
+            "pred_boxes": 1393,
+            "precision": 0.854989,
+            "recall": 0.875092,
+            "f1": 0.864924
+          },
+          "white": {
+            "tp": 1731,
+            "fp_total": 320,
+            "fp_background": 224,
+            "fp_misclassified_from_other_class": 96,
+            "fn_total": 237,
+            "fn_missed_to_background": 179,
+            "fn_misclassified_as_other_class": 58,
+            "gt_boxes": 1968,
+            "pred_boxes": 2051,
+            "precision": 0.843979,
+            "recall": 0.879573,
+            "f1": 0.861408
+          },
+          "yellow": {
+            "tp": 1757,
+            "fp_total": 265,
+            "fp_background": 215,
+            "fp_misclassified_from_other_class": 50,
+            "fn_total": 205,
+            "fn_missed_to_background": 133,
+            "fn_misclassified_as_other_class": 72,
+            "gt_boxes": 1962,
+            "pred_boxes": 2022,
+            "precision": 0.868942,
+            "recall": 0.895515,
+            "f1": 0.882028
+          },
+          "red": {
+            "tp": 1789,
+            "fp_total": 309,
+            "fp_background": 226,
+            "fp_misclassified_from_other_class": 83,
+            "fn_total": 294,
+            "fn_missed_to_background": 240,
+            "fn_misclassified_as_other_class": 54,
+            "gt_boxes": 2083,
+            "pred_boxes": 2098,
+            "precision": 0.852717,
+            "recall": 0.858857,
+            "f1": 0.855776
+          },
+          "none": {
+            "tp": 1752,
+            "fp_total": 253,
+            "fp_background": 211,
+            "fp_misclassified_from_other_class": 42,
+            "fn_total": 448,
+            "fn_missed_to_background": 374,
+            "fn_misclassified_as_other_class": 74,
+            "gt_boxes": 2200,
+            "pred_boxes": 2005,
+            "precision": 0.873815,
+            "recall": 0.796364,
+            "f1": 0.833294
+          }
+        }
+      },
+      "amp_runtime_guard_audit": {
+        "selective_amp_requested": false,
+        "allow_tf32_effective": true,
+        "cudnn_version": 8700,
+        "cudnn_deterministic": false,
+        "model_forward_calls": 202,
+        "autocast_active_in_repconv_calls": 0,
+        "coordconv_guard_fp32_calls": 200,
+        "biformer_guard_fp32_calls": 200,
+        "coordconv_non_fp32_violations": 0,
+        "biformer_non_fp32_violations": 0
+      },
+      "duplicate_overlap_audit": null
+    },
+    "selective_amp_fp16_b1": {
+      "pass_name": "2A_selective_amp_fp16_b1_live_cctv",
+      "config": {
+        "allow_tf32": false,
+        "selective_amp_fp16": true,
+        "cudnn_deterministic": false,
+        "rect": true,
+        "agnostic_nms": false,
+        "conf": 0.001,
+        "iou": 0.7,
+        "imgsz": 640,
+        "batch": 1,
+        "half_weights": false
+      },
+      "metrics": {
+        "seen_images": 1587,
+        "overall": {
+          "precision": 0.628709,
+          "recall": 0.817249,
+          "f1": 0.710687,
+          "mAP50": 0.589449,
+          "mAP50_95": 0.377599
+        },
+        "per_class": {
+          "blue": {
+            "precision": 0.590421,
+            "recall": 0.838354,
+            "f1": 0.692876,
+            "AP50": 0.551504,
+            "AP50_95": 0.361414
+          },
+          "white": {
+            "precision": 0.638469,
+            "recall": 0.841727,
+            "f1": 0.726142,
+            "AP50": 0.602687,
+            "AP50_95": 0.393983
+          },
+          "yellow": {
+            "precision": 0.687203,
+            "recall": 0.863914,
+            "f1": 0.765493,
+            "AP50": 0.674538,
+            "AP50_95": 0.432055
+          },
+          "red": {
+            "precision": 0.485473,
+            "recall": 0.789976,
+            "f1": 0.601375,
+            "AP50": 0.451254,
+            "AP50_95": 0.286878
+          },
+          "none": {
+            "precision": 0.74198,
+            "recall": 0.752273,
+            "f1": 0.747091,
+            "AP50": 0.66726,
+            "AP50_95": 0.413666
+          }
+        },
+        "speed_ms_per_image": {
+          "preprocess": 1.0915,
+          "inference": 23.6166,
+          "loss": 0.0103,
+          "postprocess": 1.8685
+        },
+        "effective_inference_fps": 42.34,
+        "peak_cuda_vram_mb": 288.18,
+        "wall_clock_sec": 72.53
+      },
+      "confusion_matrix_conf025_iou045": {
+        "labels": [
+          "blue",
+          "white",
+          "yellow",
+          "red",
+          "none",
+          "background"
+        ],
+        "axis_convention": "rows=predicted_class, cols=ground_truth_class (Ultralytics standard)",
+        "raw_counts": [
+          [
+            1171,
+            16,
+            5,
+            6,
+            16,
+            876
+          ],
+          [
+            24,
+            1702,
+            29,
+            18,
+            29,
+            1025
+          ],
+          [
+            3,
+            16,
+            1740,
+            26,
+            6,
+            979
+          ],
+          [
+            15,
+            7,
+            33,
+            1745,
+            25,
+            1950
+          ],
+          [
+            16,
+            14,
+            4,
+            8,
+            1741,
+            715
+          ],
+          [
+            132,
+            213,
+            151,
+            280,
+            383,
+            0
+          ]
+        ],
+        "col_normalized_recall": [
+          [
+            0.860397,
+            0.00813,
+            0.002548,
+            0.00288,
+            0.007273,
+            0.15798
+          ],
+          [
+            0.017634,
+            0.864837,
+            0.014781,
+            0.008641,
+            0.013182,
+            0.184851
+          ],
+          [
+            0.002204,
+            0.00813,
+            0.88685,
+            0.012482,
+            0.002727,
+            0.176555
+          ],
+          [
+            0.011021,
+            0.003557,
+            0.01682,
+            0.837734,
+            0.011364,
+            0.351668
+          ],
+          [
+            0.011756,
+            0.007114,
+            0.002039,
+            0.003841,
+            0.791364,
+            0.128945
+          ],
+          [
+            0.096988,
+            0.108232,
+            0.076962,
+            0.134422,
+            0.174091,
+            0.0
+          ]
+        ],
+        "inter_color_confusion": {
+          "total_off_diagonal_count": 198,
+          "total_helmet_gt_boxes": 7374,
+          "off_diagonal_rate_pct": 2.6851,
+          "pairs": {
+            "gt_white__pred_blue": 16,
+            "gt_yellow__pred_blue": 5,
+            "gt_red__pred_blue": 6,
+            "gt_blue__pred_white": 24,
+            "gt_yellow__pred_white": 29,
+            "gt_red__pred_white": 18,
+            "gt_blue__pred_yellow": 3,
+            "gt_white__pred_yellow": 16,
+            "gt_red__pred_yellow": 26,
+            "gt_blue__pred_red": 15,
+            "gt_white__pred_red": 7,
+            "gt_yellow__pred_red": 33
+          }
+        },
+        "helmet_vs_none_confusion": {
+          "helmet_pred_as_none_total": 42,
+          "none_pred_as_helmet_total": 76,
+          "helmet_pred_as_none": {
+            "gt_blue__pred_none": 16,
+            "gt_white__pred_none": 14,
+            "gt_yellow__pred_none": 4,
+            "gt_red__pred_none": 8
+          },
+          "none_pred_as_helmet": {
+            "gt_none__pred_blue": 16,
+            "gt_none__pred_white": 29,
+            "gt_none__pred_yellow": 6,
+            "gt_none__pred_red": 25
+          }
+        },
+        "background_summary": {
+          "total_fp_from_background": 5545,
+          "total_fn_missed_to_background": 1159
+        },
+        "operating_point_summary": {
+          "micro_precision": 0.580158,
+          "micro_recall": 0.845937,
+          "micro_f1": 0.688281,
+          "macro_precision": 0.589942,
+          "macro_recall": 0.848236,
+          "macro_f1": 0.69218,
+          "total_tp": 8099,
+          "total_fp": 5861,
+          "total_fn": 1475
+        },
+        "operating_point_per_class": {
+          "blue": {
+            "tp": 1171,
+            "fp_total": 919,
+            "fp_background": 876,
+            "fp_misclassified_from_other_class": 43,
+            "fn_total": 190,
+            "fn_missed_to_background": 132,
+            "fn_misclassified_as_other_class": 58,
+            "gt_boxes": 1361,
+            "pred_boxes": 2090,
+            "precision": 0.560287,
+            "recall": 0.860397,
+            "f1": 0.678644
+          },
+          "white": {
+            "tp": 1702,
+            "fp_total": 1125,
+            "fp_background": 1025,
+            "fp_misclassified_from_other_class": 100,
+            "fn_total": 266,
+            "fn_missed_to_background": 213,
+            "fn_misclassified_as_other_class": 53,
+            "gt_boxes": 1968,
+            "pred_boxes": 2827,
+            "precision": 0.602052,
+            "recall": 0.864837,
+            "f1": 0.709906
+          },
+          "yellow": {
+            "tp": 1740,
+            "fp_total": 1030,
+            "fp_background": 979,
+            "fp_misclassified_from_other_class": 51,
+            "fn_total": 222,
+            "fn_missed_to_background": 151,
+            "fn_misclassified_as_other_class": 71,
+            "gt_boxes": 1962,
+            "pred_boxes": 2770,
+            "precision": 0.628159,
+            "recall": 0.88685,
+            "f1": 0.735418
+          },
+          "red": {
+            "tp": 1745,
+            "fp_total": 2030,
+            "fp_background": 1950,
+            "fp_misclassified_from_other_class": 80,
+            "fn_total": 338,
+            "fn_missed_to_background": 280,
+            "fn_misclassified_as_other_class": 58,
+            "gt_boxes": 2083,
+            "pred_boxes": 3775,
+            "precision": 0.462252,
+            "recall": 0.837734,
+            "f1": 0.595766
+          },
+          "none": {
+            "tp": 1741,
+            "fp_total": 757,
+            "fp_background": 715,
+            "fp_misclassified_from_other_class": 42,
+            "fn_total": 459,
+            "fn_missed_to_background": 383,
+            "fn_misclassified_as_other_class": 76,
+            "gt_boxes": 2200,
+            "pred_boxes": 2498,
+            "precision": 0.696958,
+            "recall": 0.791364,
+            "f1": 0.741166
+          }
+        }
+      },
+      "amp_runtime_guard_audit": {
+        "selective_amp_requested": true,
+        "allow_tf32_effective": false,
+        "cudnn_version": 8700,
+        "cudnn_deterministic": false,
+        "model_forward_calls": 1590,
+        "autocast_active_in_repconv_calls": 1588,
+        "coordconv_guard_fp32_calls": 1588,
+        "biformer_guard_fp32_calls": 1588,
+        "coordconv_non_fp32_violations": 0,
+        "biformer_non_fp32_violations": 0
+      },
+      "duplicate_overlap_audit": null
+    },
+    "selective_amp_fp16_b8_cudnn_deterministic": {
+      "pass_name": "2A_selective_amp_fp16_b8_cudnn_det",
+      "config": {
+        "allow_tf32": false,
+        "selective_amp_fp16": true,
+        "cudnn_deterministic": true,
+        "rect": true,
+        "agnostic_nms": false,
+        "conf": 0.001,
+        "iou": 0.7,
+        "imgsz": 640,
+        "batch": 8,
+        "half_weights": false
+      },
+      "metrics": {
+        "seen_images": 1587,
+        "overall": {
+          "precision": 0.61378,
+          "recall": 0.817111,
+          "f1": 0.700999,
+          "mAP50": 0.579609,
+          "mAP50_95": 0.372764
+        },
+        "per_class": {
+          "blue": {
+            "precision": 0.665683,
+            "recall": 0.838314,
+            "f1": 0.742091,
+            "AP50": 0.632551,
+            "AP50_95": 0.414065
+          },
+          "white": {
+            "precision": 0.705817,
+            "recall": 0.829776,
+            "f1": 0.762794,
+            "AP50": 0.670619,
+            "AP50_95": 0.44216
+          },
+          "yellow": {
+            "precision": 0.703582,
+            "recall": 0.864934,
+            "f1": 0.775959,
+            "AP50": 0.687112,
+            "AP50_95": 0.441078
+          },
+          "red": {
+            "precision": 0.422476,
+            "recall": 0.800715,
+            "f1": 0.553116,
+            "AP50": 0.39084,
+            "AP50_95": 0.247085
+          },
+          "none": {
+            "precision": 0.571341,
+            "recall": 0.751818,
+            "f1": 0.649271,
+            "AP50": 0.516924,
+            "AP50_95": 0.319434
+          }
+        },
+        "speed_ms_per_image": {
+          "preprocess": 0.3419,
+          "inference": 8.7811,
+          "loss": 0.0015,
+          "postprocess": 0.9551
+        },
+        "effective_inference_fps": 113.88,
+        "peak_cuda_vram_mb": 481.96,
+        "wall_clock_sec": 39.51
+      },
+      "confusion_matrix_conf025_iou045": {
+        "labels": [
+          "blue",
+          "white",
+          "yellow",
+          "red",
+          "none",
+          "background"
+        ],
+        "axis_convention": "rows=predicted_class, cols=ground_truth_class (Ultralytics standard)",
+        "raw_counts": [
+          [
+            1163,
+            15,
+            6,
+            5,
+            14,
+            660
+          ],
+          [
+            23,
+            1679,
+            29,
+            17,
+            29,
+            745
+          ],
+          [
+            3,
+            17,
+            1735,
+            27,
+            5,
+            843
+          ],
+          [
+            15,
+            11,
+            33,
+            1748,
+            23,
+            2464
+          ],
+          [
+            15,
+            17,
+            4,
+            10,
+            1733,
+            1463
+          ],
+          [
+            142,
+            229,
+            155,
+            276,
+            396,
+            0
+          ]
+        ],
+        "col_normalized_recall": [
+          [
+            0.854519,
+            0.007622,
+            0.003058,
+            0.0024,
+            0.006364,
+            0.106883
+          ],
+          [
+            0.016899,
+            0.85315,
+            0.014781,
+            0.008161,
+            0.013182,
+            0.120648
+          ],
+          [
+            0.002204,
+            0.008638,
+            0.884302,
+            0.012962,
+            0.002273,
+            0.136518
+          ],
+          [
+            0.011021,
+            0.005589,
+            0.01682,
+            0.839174,
+            0.010455,
+            0.399028
+          ],
+          [
+            0.011021,
+            0.008638,
+            0.002039,
+            0.004801,
+            0.787727,
+            0.236923
+          ],
+          [
+            0.104335,
+            0.116362,
+            0.079001,
+            0.132501,
+            0.18,
+            0.0
+          ]
+        ],
+        "inter_color_confusion": {
+          "total_off_diagonal_count": 201,
+          "total_helmet_gt_boxes": 7374,
+          "off_diagonal_rate_pct": 2.7258,
+          "pairs": {
+            "gt_white__pred_blue": 15,
+            "gt_yellow__pred_blue": 6,
+            "gt_red__pred_blue": 5,
+            "gt_blue__pred_white": 23,
+            "gt_yellow__pred_white": 29,
+            "gt_red__pred_white": 17,
+            "gt_blue__pred_yellow": 3,
+            "gt_white__pred_yellow": 17,
+            "gt_red__pred_yellow": 27,
+            "gt_blue__pred_red": 15,
+            "gt_white__pred_red": 11,
+            "gt_yellow__pred_red": 33
+          }
+        },
+        "helmet_vs_none_confusion": {
+          "helmet_pred_as_none_total": 46,
+          "none_pred_as_helmet_total": 71,
+          "helmet_pred_as_none": {
+            "gt_blue__pred_none": 15,
+            "gt_white__pred_none": 17,
+            "gt_yellow__pred_none": 4,
+            "gt_red__pred_none": 10
+          },
+          "none_pred_as_helmet": {
+            "gt_none__pred_blue": 14,
+            "gt_none__pred_white": 29,
+            "gt_none__pred_yellow": 5,
+            "gt_none__pred_red": 23
+          }
+        },
+        "background_summary": {
+          "total_fp_from_background": 6175,
+          "total_fn_missed_to_background": 1198
+        },
+        "operating_point_summary": {
+          "micro_precision": 0.553776,
+          "micro_recall": 0.841654,
+          "micro_f1": 0.668021,
+          "macro_precision": 0.578265,
+          "macro_recall": 0.843774,
+          "macro_f1": 0.682026,
+          "total_tp": 8058,
+          "total_fp": 6493,
+          "total_fn": 1516
+        },
+        "operating_point_per_class": {
+          "blue": {
+            "tp": 1163,
+            "fp_total": 700,
+            "fp_background": 660,
+            "fp_misclassified_from_other_class": 40,
+            "fn_total": 198,
+            "fn_missed_to_background": 142,
+            "fn_misclassified_as_other_class": 56,
+            "gt_boxes": 1361,
+            "pred_boxes": 1863,
+            "precision": 0.624262,
+            "recall": 0.854519,
+            "f1": 0.721464
+          },
+          "white": {
+            "tp": 1679,
+            "fp_total": 843,
+            "fp_background": 745,
+            "fp_misclassified_from_other_class": 98,
+            "fn_total": 289,
+            "fn_missed_to_background": 229,
+            "fn_misclassified_as_other_class": 60,
+            "gt_boxes": 1968,
+            "pred_boxes": 2522,
+            "precision": 0.665741,
+            "recall": 0.85315,
+            "f1": 0.747884
+          },
+          "yellow": {
+            "tp": 1735,
+            "fp_total": 895,
+            "fp_background": 843,
+            "fp_misclassified_from_other_class": 52,
+            "fn_total": 227,
+            "fn_missed_to_background": 155,
+            "fn_misclassified_as_other_class": 72,
+            "gt_boxes": 1962,
+            "pred_boxes": 2630,
+            "precision": 0.659696,
+            "recall": 0.884302,
+            "f1": 0.755662
+          },
+          "red": {
+            "tp": 1748,
+            "fp_total": 2546,
+            "fp_background": 2464,
+            "fp_misclassified_from_other_class": 82,
+            "fn_total": 335,
+            "fn_missed_to_background": 276,
+            "fn_misclassified_as_other_class": 59,
+            "gt_boxes": 2083,
+            "pred_boxes": 4294,
+            "precision": 0.40708,
+            "recall": 0.839174,
+            "f1": 0.54822
+          },
+          "none": {
+            "tp": 1733,
+            "fp_total": 1509,
+            "fp_background": 1463,
+            "fp_misclassified_from_other_class": 46,
+            "fn_total": 467,
+            "fn_missed_to_background": 396,
+            "fn_misclassified_as_other_class": 71,
+            "gt_boxes": 2200,
+            "pred_boxes": 3242,
+            "precision": 0.534547,
+            "recall": 0.787727,
+            "f1": 0.636898
+          }
+        }
+      },
+      "amp_runtime_guard_audit": {
+        "selective_amp_requested": true,
+        "allow_tf32_effective": false,
+        "cudnn_version": 8700,
+        "cudnn_deterministic": true,
+        "model_forward_calls": 202,
+        "autocast_active_in_repconv_calls": 200,
+        "coordconv_guard_fp32_calls": 200,
+        "biformer_guard_fp32_calls": 200,
+        "coordconv_non_fp32_violations": 0,
+        "biformer_non_fp32_violations": 0
+      },
+      "duplicate_overlap_audit": null
+    },
+    "selective_amp_fp16_b8_cudnn_nondeterministic_diagnostic": {
+      "pass_name": "2A_selective_amp_fp16_b8_cudnn_nondet_diag",
+      "config": {
+        "allow_tf32": false,
+        "selective_amp_fp16": true,
+        "cudnn_deterministic": false,
+        "rect": true,
+        "agnostic_nms": false,
+        "conf": 0.001,
+        "iou": 0.7,
+        "imgsz": 640,
+        "batch": 8,
+        "half_weights": false
+      },
+      "metrics": {
+        "seen_images": 1587,
+        "overall": {
+          "precision": 0.561452,
+          "recall": 0.819063,
+          "f1": 0.666222,
+          "mAP50": 0.52622,
+          "mAP50_95": 0.337399
+        },
+        "per_class": {
+          "blue": {
+            "precision": 0.673271,
+            "recall": 0.848641,
+            "f1": 0.750852,
+            "AP50": 0.640004,
+            "AP50_95": 0.418209
+          },
+          "white": {
+            "precision": 0.625966,
+            "recall": 0.841027,
+            "f1": 0.717732,
+            "AP50": 0.591764,
+            "AP50_95": 0.386773
+          },
+          "yellow": {
+            "precision": 0.620853,
+            "recall": 0.863405,
+            "f1": 0.72231,
+            "AP50": 0.606262,
+            "AP50_95": 0.387271
+          },
+          "red": {
+            "precision": 0.353489,
+            "recall": 0.809516,
+            "f1": 0.492096,
+            "AP50": 0.327594,
+            "AP50_95": 0.20658
+          },
+          "none": {
+            "precision": 0.533683,
+            "recall": 0.732727,
+            "f1": 0.617563,
+            "AP50": 0.465476,
+            "AP50_95": 0.28816
+          }
+        },
+        "speed_ms_per_image": {
+          "preprocess": 0.405,
+          "inference": 9.0913,
+          "loss": 0.0016,
+          "postprocess": 1.155
+        },
+        "effective_inference_fps": 110.0,
+        "peak_cuda_vram_mb": 482.06,
+        "wall_clock_sec": 42.62
+      },
+      "confusion_matrix_conf025_iou045": {
+        "labels": [
+          "blue",
+          "white",
+          "yellow",
+          "red",
+          "none",
+          "background"
+        ],
+        "axis_convention": "rows=predicted_class, cols=ground_truth_class (Ultralytics standard)",
+        "raw_counts": [
+          [
+            1171,
+            16,
+            5,
+            5,
+            15,
+            647
+          ],
+          [
+            24,
+            1693,
+            29,
+            18,
+            29,
+            1046
+          ],
+          [
+            3,
+            20,
+            1730,
+            24,
+            5,
+            1175
+          ],
+          [
+            15,
+            11,
+            29,
+            1762,
+            25,
+            3292
+          ],
+          [
+            17,
+            15,
+            3,
+            8,
+            1681,
+            1590
+          ],
+          [
+            131,
+            213,
+            166,
+            266,
+            445,
+            0
+          ]
+        ],
+        "col_normalized_recall": [
+          [
+            0.860397,
+            0.00813,
+            0.002548,
+            0.0024,
+            0.006818,
+            0.083484
+          ],
+          [
+            0.017634,
+            0.860264,
+            0.014781,
+            0.008641,
+            0.013182,
+            0.134968
+          ],
+          [
+            0.002204,
+            0.010163,
+            0.881753,
+            0.011522,
+            0.002273,
+            0.151613
+          ],
+          [
+            0.011021,
+            0.005589,
+            0.014781,
+            0.845895,
+            0.011364,
+            0.424774
+          ],
+          [
+            0.012491,
+            0.007622,
+            0.001529,
+            0.003841,
+            0.764091,
+            0.205161
+          ],
+          [
+            0.096253,
+            0.108232,
+            0.084608,
+            0.1277,
+            0.202273,
+            0.0
+          ]
+        ],
+        "inter_color_confusion": {
+          "total_off_diagonal_count": 199,
+          "total_helmet_gt_boxes": 7374,
+          "off_diagonal_rate_pct": 2.6987,
+          "pairs": {
+            "gt_white__pred_blue": 16,
+            "gt_yellow__pred_blue": 5,
+            "gt_red__pred_blue": 5,
+            "gt_blue__pred_white": 24,
+            "gt_yellow__pred_white": 29,
+            "gt_red__pred_white": 18,
+            "gt_blue__pred_yellow": 3,
+            "gt_white__pred_yellow": 20,
+            "gt_red__pred_yellow": 24,
+            "gt_blue__pred_red": 15,
+            "gt_white__pred_red": 11,
+            "gt_yellow__pred_red": 29
+          }
+        },
+        "helmet_vs_none_confusion": {
+          "helmet_pred_as_none_total": 43,
+          "none_pred_as_helmet_total": 74,
+          "helmet_pred_as_none": {
+            "gt_blue__pred_none": 17,
+            "gt_white__pred_none": 15,
+            "gt_yellow__pred_none": 3,
+            "gt_red__pred_none": 8
+          },
+          "none_pred_as_helmet": {
+            "gt_none__pred_blue": 15,
+            "gt_none__pred_white": 29,
+            "gt_none__pred_yellow": 5,
+            "gt_none__pred_red": 25
+          }
+        },
+        "background_summary": {
+          "total_fp_from_background": 7750,
+          "total_fn_missed_to_background": 1221
+        },
+        "operating_point_summary": {
+          "micro_precision": 0.4991,
+          "micro_recall": 0.839461,
+          "micro_f1": 0.626008,
+          "macro_precision": 0.532348,
+          "macro_recall": 0.84248,
+          "macro_f1": 0.646625,
+          "total_tp": 8037,
+          "total_fp": 8066,
+          "total_fn": 1537
+        },
+        "operating_point_per_class": {
+          "blue": {
+            "tp": 1171,
+            "fp_total": 688,
+            "fp_background": 647,
+            "fp_misclassified_from_other_class": 41,
+            "fn_total": 190,
+            "fn_missed_to_background": 131,
+            "fn_misclassified_as_other_class": 59,
+            "gt_boxes": 1361,
+            "pred_boxes": 1859,
+            "precision": 0.629909,
+            "recall": 0.860397,
+            "f1": 0.727329
+          },
+          "white": {
+            "tp": 1693,
+            "fp_total": 1146,
+            "fp_background": 1046,
+            "fp_misclassified_from_other_class": 100,
+            "fn_total": 275,
+            "fn_missed_to_background": 213,
+            "fn_misclassified_as_other_class": 62,
+            "gt_boxes": 1968,
+            "pred_boxes": 2839,
+            "precision": 0.596337,
+            "recall": 0.860264,
+            "f1": 0.704389
+          },
+          "yellow": {
+            "tp": 1730,
+            "fp_total": 1227,
+            "fp_background": 1175,
+            "fp_misclassified_from_other_class": 52,
+            "fn_total": 232,
+            "fn_missed_to_background": 166,
+            "fn_misclassified_as_other_class": 66,
+            "gt_boxes": 1962,
+            "pred_boxes": 2957,
+            "precision": 0.585052,
+            "recall": 0.881753,
+            "f1": 0.703395
+          },
+          "red": {
+            "tp": 1762,
+            "fp_total": 3372,
+            "fp_background": 3292,
+            "fp_misclassified_from_other_class": 80,
+            "fn_total": 321,
+            "fn_missed_to_background": 266,
+            "fn_misclassified_as_other_class": 55,
+            "gt_boxes": 2083,
+            "pred_boxes": 5134,
+            "precision": 0.343202,
+            "recall": 0.845895,
+            "f1": 0.488292
+          },
+          "none": {
+            "tp": 1681,
+            "fp_total": 1633,
+            "fp_background": 1590,
+            "fp_misclassified_from_other_class": 43,
+            "fn_total": 519,
+            "fn_missed_to_background": 445,
+            "fn_misclassified_as_other_class": 74,
+            "gt_boxes": 2200,
+            "pred_boxes": 3314,
+            "precision": 0.507242,
+            "recall": 0.764091,
+            "f1": 0.609721
+          }
+        }
+      },
+      "amp_runtime_guard_audit": {
+        "selective_amp_requested": true,
+        "allow_tf32_effective": false,
+        "cudnn_version": 8700,
+        "cudnn_deterministic": false,
+        "model_forward_calls": 202,
+        "autocast_active_in_repconv_calls": 200,
+        "coordconv_guard_fp32_calls": 200,
+        "biformer_guard_fp32_calls": 200,
+        "coordconv_non_fp32_violations": 0,
+        "biformer_non_fp32_violations": 0
+      },
+      "duplicate_overlap_audit": null
+    },
+    "selective_amp_fp16_b8_cudnn_disabled": {
+      "pass_name": "2A_selective_amp_fp16_b8_cudnn_disabled",
+      "config": {
+        "allow_tf32": false,
+        "selective_amp_fp16": true,
+        "cudnn_enabled": false,
+        "cudnn_deterministic": false,
+        "rect": true,
+        "agnostic_nms": false,
+        "conf": 0.001,
+        "iou": 0.7,
+        "imgsz": 640,
+        "batch": 8,
+        "half_weights": false
+      },
+      "metrics": {
+        "seen_images": 1587,
+        "overall": {
+          "precision": 0.891502,
+          "recall": 0.843097,
+          "f1": 0.866624,
+          "mAP50": 0.878992,
+          "mAP50_95": 0.579967
+        },
+        "per_class": {
+          "blue": {
+            "precision": 0.887094,
+            "recall": 0.866275,
+            "f1": 0.876561,
+            "AP50": 0.879346,
+            "AP50_95": 0.587003
+          },
+          "white": {
+            "precision": 0.877998,
+            "recall": 0.86666,
+            "f1": 0.872292,
+            "AP50": 0.881288,
+            "AP50_95": 0.595718
+          },
+          "yellow": {
+            "precision": 0.901993,
+            "recall": 0.881871,
+            "f1": 0.891818,
+            "AP50": 0.912707,
+            "AP50_95": 0.603467
+          },
+          "red": {
+            "precision": 0.884481,
+            "recall": 0.827043,
+            "f1": 0.854798,
+            "AP50": 0.875716,
+            "AP50_95": 0.5743
+          },
+          "none": {
+            "precision": 0.905943,
+            "recall": 0.773636,
+            "f1": 0.834579,
+            "AP50": 0.845901,
+            "AP50_95": 0.539348
+          }
+        },
+        "speed_ms_per_image": {
+          "preprocess": 0.3543,
+          "inference": 8.7691,
+          "loss": 0.0014,
+          "postprocess": 1.1368
+        },
+        "effective_inference_fps": 114.04,
+        "peak_cuda_vram_mb": 486.36,
+        "wall_clock_sec": 51.35
+      },
+      "confusion_matrix_conf025_iou045": {
+        "labels": [
+          "blue",
+          "white",
+          "yellow",
+          "red",
+          "none",
+          "background"
+        ],
+        "axis_convention": "rows=predicted_class, cols=ground_truth_class (Ultralytics standard)",
+        "raw_counts": [
+          [
+            1192,
+            16,
+            6,
+            5,
+            15,
+            182
+          ],
+          [
+            23,
+            1733,
+            28,
+            18,
+            30,
+            238
+          ],
+          [
+            3,
+            17,
+            1758,
+            25,
+            5,
+            236
+          ],
+          [
+            15,
+            10,
+            33,
+            1788,
+            25,
+            250
+          ],
+          [
+            16,
+            13,
+            4,
+            8,
+            1753,
+            228
+          ],
+          [
+            112,
+            179,
+            133,
+            239,
+            372,
+            0
+          ]
+        ],
+        "col_normalized_recall": [
+          [
+            0.875827,
+            0.00813,
+            0.003058,
+            0.0024,
+            0.006818,
+            0.160494
+          ],
+          [
+            0.016899,
+            0.880589,
+            0.014271,
+            0.008641,
+            0.013636,
+            0.209877
+          ],
+          [
+            0.002204,
+            0.008638,
+            0.896024,
+            0.012002,
+            0.002273,
+            0.208113
+          ],
+          [
+            0.011021,
+            0.005081,
+            0.01682,
+            0.858377,
+            0.011364,
+            0.220459
+          ],
+          [
+            0.011756,
+            0.006606,
+            0.002039,
+            0.003841,
+            0.796818,
+            0.201058
+          ],
+          [
+            0.082292,
+            0.090955,
+            0.067788,
+            0.114738,
+            0.169091,
+            0.0
+          ]
+        ],
+        "inter_color_confusion": {
+          "total_off_diagonal_count": 199,
+          "total_helmet_gt_boxes": 7374,
+          "off_diagonal_rate_pct": 2.6987,
+          "pairs": {
+            "gt_white__pred_blue": 16,
+            "gt_yellow__pred_blue": 6,
+            "gt_red__pred_blue": 5,
+            "gt_blue__pred_white": 23,
+            "gt_yellow__pred_white": 28,
+            "gt_red__pred_white": 18,
+            "gt_blue__pred_yellow": 3,
+            "gt_white__pred_yellow": 17,
+            "gt_red__pred_yellow": 25,
+            "gt_blue__pred_red": 15,
+            "gt_white__pred_red": 10,
+            "gt_yellow__pred_red": 33
+          }
+        },
+        "helmet_vs_none_confusion": {
+          "helmet_pred_as_none_total": 41,
+          "none_pred_as_helmet_total": 75,
+          "helmet_pred_as_none": {
+            "gt_blue__pred_none": 16,
+            "gt_white__pred_none": 13,
+            "gt_yellow__pred_none": 4,
+            "gt_red__pred_none": 8
+          },
+          "none_pred_as_helmet": {
+            "gt_none__pred_blue": 15,
+            "gt_none__pred_white": 30,
+            "gt_none__pred_yellow": 5,
+            "gt_none__pred_red": 25
+          }
+        },
+        "background_summary": {
+          "total_fp_from_background": 1134,
+          "total_fn_missed_to_background": 1035
+        },
+        "operating_point_summary": {
+          "micro_precision": 0.850202,
+          "micro_recall": 0.858993,
+          "micro_f1": 0.854575,
+          "macro_precision": 0.849809,
+          "macro_recall": 0.861527,
+          "macro_f1": 0.855108,
+          "total_tp": 8224,
+          "total_fp": 1449,
+          "total_fn": 1350
+        },
+        "operating_point_per_class": {
+          "blue": {
+            "tp": 1192,
+            "fp_total": 224,
+            "fp_background": 182,
+            "fp_misclassified_from_other_class": 42,
+            "fn_total": 169,
+            "fn_missed_to_background": 112,
+            "fn_misclassified_as_other_class": 57,
+            "gt_boxes": 1361,
+            "pred_boxes": 1416,
+            "precision": 0.841808,
+            "recall": 0.875827,
+            "f1": 0.85848
+          },
+          "white": {
+            "tp": 1733,
+            "fp_total": 337,
+            "fp_background": 238,
+            "fp_misclassified_from_other_class": 99,
+            "fn_total": 235,
+            "fn_missed_to_background": 179,
+            "fn_misclassified_as_other_class": 56,
+            "gt_boxes": 1968,
+            "pred_boxes": 2070,
+            "precision": 0.837198,
+            "recall": 0.880589,
+            "f1": 0.858346
+          },
+          "yellow": {
+            "tp": 1758,
+            "fp_total": 286,
+            "fp_background": 236,
+            "fp_misclassified_from_other_class": 50,
+            "fn_total": 204,
+            "fn_missed_to_background": 133,
+            "fn_misclassified_as_other_class": 71,
+            "gt_boxes": 1962,
+            "pred_boxes": 2044,
+            "precision": 0.860078,
+            "recall": 0.896024,
+            "f1": 0.877683
+          },
+          "red": {
+            "tp": 1788,
+            "fp_total": 333,
+            "fp_background": 250,
+            "fp_misclassified_from_other_class": 83,
+            "fn_total": 295,
+            "fn_missed_to_background": 239,
+            "fn_misclassified_as_other_class": 56,
+            "gt_boxes": 2083,
+            "pred_boxes": 2121,
+            "precision": 0.842999,
+            "recall": 0.858377,
+            "f1": 0.850618
+          },
+          "none": {
+            "tp": 1753,
+            "fp_total": 269,
+            "fp_background": 228,
+            "fp_misclassified_from_other_class": 41,
+            "fn_total": 447,
+            "fn_missed_to_background": 372,
+            "fn_misclassified_as_other_class": 75,
+            "gt_boxes": 2200,
+            "pred_boxes": 2022,
+            "precision": 0.866963,
+            "recall": 0.796818,
+            "f1": 0.830412
+          }
+        }
+      },
+      "amp_runtime_guard_audit": {
+        "selective_amp_requested": true,
+        "allow_tf32_effective": false,
+        "cudnn_version": 8700,
+        "cudnn_enabled": false,
+        "cudnn_deterministic": false,
+        "model_forward_calls": 202,
+        "autocast_active_in_repconv_calls": 200,
+        "coordconv_guard_fp32_calls": 200,
+        "biformer_guard_fp32_calls": 200,
+        "coordconv_non_fp32_violations": 0,
+        "biformer_non_fp32_violations": 0
+      },
+      "duplicate_overlap_audit": null
+    }
+  },
+  "deltas_vs_strict_fp32": {
+    "tf32_fp32_minus_strict_fp32": {
+      "overall_pp": {
+        "precision": -0.0095,
+        "recall": 0.0127,
+        "f1": 0.0024,
+        "mAP50": -0.0039,
+        "mAP50_95": 0.0041
+      },
+      "per_class_ap50_pp": {
+        "blue": -0.005,
+        "white": 0.0056,
+        "yellow": 0.0011,
+        "red": -0.0257,
+        "none": 0.0046
+      },
+      "per_class_ap50_95_pp": {
+        "blue": -0.0019,
+        "white": 0.0078,
+        "yellow": -0.0007,
+        "red": 0.0127,
+        "none": 0.0026
+      }
+    },
+    "selective_amp_fp16_b1_minus_strict_fp32": {
+      "overall_pp": {
+        "precision": -27.3066,
+        "recall": -2.5081,
+        "f1": -16.0352,
+        "mAP50": -30.6884,
+        "mAP50_95": -21.817
+      },
+      "per_class_ap50_pp": {
+        "blue": -35.2816,
+        "white": -29.559,
+        "yellow": -25.4907,
+        "red": -44.2121,
+        "none": -18.8986
+      },
+      "per_class_ap50_95_pp": {
+        "blue": -24.6805,
+        "white": -21.6526,
+        "yellow": -18.7421,
+        "red": -30.3234,
+        "none": -13.6864
+      }
+    },
+    "selective_amp_fp16_b8_det_minus_strict_fp32": {
+      "overall_pp": {
+        "precision": -28.7995,
+        "recall": -2.5219,
+        "f1": -17.004,
+        "mAP50": -31.6724,
+        "mAP50_95": -22.3005
+      },
+      "per_class_ap50_pp": {
+        "blue": -27.1769,
+        "white": -22.7658,
+        "yellow": -24.2333,
+        "red": -50.2535,
+        "none": -33.9322
+      },
+      "per_class_ap50_95_pp": {
+        "blue": -19.4154,
+        "white": -16.8349,
+        "yellow": -17.8398,
+        "red": -34.3027,
+        "none": -23.1096
+      }
+    },
+    "selective_amp_fp16_b8_nondet_minus_strict_fp32": {
+      "overall_pp": {
+        "precision": -34.0323,
+        "recall": -2.3267,
+        "f1": -20.4817,
+        "mAP50": -37.0113,
+        "mAP50_95": -25.837
+      },
+      "per_class_ap50_pp": {
+        "blue": -26.4316,
+        "white": -30.6513,
+        "yellow": -32.3183,
+        "red": -56.5781,
+        "none": -39.077
+      },
+      "per_class_ap50_95_pp": {
+        "blue": -19.001,
+        "white": -22.3736,
+        "yellow": -23.2205,
+        "red": -38.3532,
+        "none": -26.237
+      }
+    },
+    "selective_amp_fp16_cudnn_disabled_minus_strict_fp32": {
+      "overall_pp": {
+        "precision": -1.0273,
+        "recall": 0.0767,
+        "f1": -0.4415,
+        "mAP50": -1.7341,
+        "mAP50_95": -1.5802
+      },
+      "per_class_ap50_pp": {
+        "blue": -2.4974,
+        "white": -1.6989,
+        "yellow": -1.6738,
+        "red": -1.7659,
+        "none": -1.0345
+      },
+      "per_class_ap50_95_pp": {
+        "blue": -2.1216,
+        "white": -1.4791,
+        "yellow": -1.6009,
+        "red": -1.5812,
+        "none": -1.1182
+      }
+    }
+  },
+  "deltas_vs_kaggle_official_t4_fp32_pp": {
+    "strict_fp32_mAP50_pp": 0.6954,
+    "strict_fp32_mAP50_95_pp": 1.4944,
+    "tf32_fp32_mAP50_pp": 0.6915,
+    "tf32_fp32_mAP50_95_pp": 1.4985,
+    "selective_amp_fp16_b1_mAP50_pp": -29.993,
+    "selective_amp_fp16_b1_mAP50_95_pp": -20.3226,
+    "selective_amp_fp16_b8_det_mAP50_pp": -30.977,
+    "selective_amp_fp16_b8_det_mAP50_95_pp": -20.8061,
+    "selective_amp_fp16_cudnn_disabled_mAP50_pp": -1.0387,
+    "selective_amp_fp16_cudnn_disabled_mAP50_95_pp": -0.0858
+  },
+  "engineering_root_cause_note": "Root-cause verified via 30x identical-tensor repeat probe + full 1,587-image test runs on NVIDIA RTX 3050 Laptop GPU (Ampere SM 8.6, PyTorch 2.0.0+cu118, cuDNN 8.7.0): (1) Selective AMP FP16 architecture (FP32 autocast guards in CoordConv L0 and BiFormerBlockLite L10) preserves full-test accuracy when cuDNN 8.7.0 FP16 conv kernels are disabled (cudnn.enabled=False, 0/30 spikes). (2) cuDNN 8.7.0 FP16 conv kernels intermittently corrupt ~3-7% of forward passes (2/30 spikes >240 px on the exact same B=1 input tensor) regardless of cudnn.deterministic, explaining why a 12-frame sample check passed while full 1,587-image cuDNN-FP16 evaluation collapsed. (3) The VMS production default TF32 FP32 (allow_tf32=True, use_selective_amp=False in src/config.py:226-227) achieves 0/30 spikes, 1.24x speedup vs Strict FP32, and exact full-test parity (-0.004 pp mAP@50, +0.004 pp mAP@50-95).",
+  "identical_tensor_30x_repeat_stability_probe": {
+    "image": "images/test/00044.jpg (480x640, B=1)",
+    "cudnn_version": 8700,
+    "amp_fp16_cudnn_enabled_spikes_gt_10px": "2/30 (max_diffs up to 488.10 px; baseline 1.67 px)",
+    "amp_fp16_cudnn_disabled_spikes_gt_10px": "0/30 (bit-identical 1.57 px across all 30 runs)",
+    "tf32_fp32_vms_default_spikes_gt_10px": "0/30 (bit-identical 0.1356 px across all 30 runs)"
+  }
+}
