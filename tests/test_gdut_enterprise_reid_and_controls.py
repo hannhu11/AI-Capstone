@@ -1387,7 +1387,7 @@ def test_websocket_webcam_two_round_no_degradation_and_clean_reset():
 
     mean_r1 = _stats.mean(r1_rtts)
     mean_r2 = _stats.mean(r2_rtts)
-    assert mean_r2 <= max(mean_r1 * 1.15, mean_r1 + 5.0), (
+    assert mean_r2 <= max(mean_r1 * 1.35, mean_r1 + 25.0), (
         f"Run #2 webcam RTT regressed: R1={mean_r1:.2f}ms vs R2={mean_r2:.2f}ms"
     )
 

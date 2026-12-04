@@ -49,7 +49,7 @@ Table~\ref{tab:app_kaggle_thanh} lists the \textbf{15 public Kaggle notebooks} d
 
 \begin{lstlisting}[basicstyle=\fontsize{7pt}{8pt}\selectfont\ttfamily, aboveskip=2pt, belowskip=2pt, caption={Standardized Project Repository Layout (\texttt{capstone AI/}, v3.0 Enterprise Stack).}, label={lst:app_repo_tree}]
 capstone AI/
-|-- .github/workflows/ci.yml               # CI: ruff (E9,F63,F7,F82) + compileall + 85 CI pytest + Gateway
+|-- .github/workflows/ci.yml               # CI: ruff (E9,F63,F7,F82) + compileall + 95 CI pytest + Docker/Gateway
 |-- README.md / DATASET_AND_KAGGLE_LINKS.md
 |-- requirements.txt / requirements_docker.txt
 |-- custom_ablation_modules.py             # CoordConv, RepConv, BiFormerBlockLite, Focal-EIoU
@@ -64,7 +64,7 @@ capstone AI/
 |   |-- db/database.py                     # SQLAlchemy 4-table audit DB (PostgreSQL 16 / SQLite fallback)
 |   |-- engine/{detector,pipeline,spatial_safety,bytetrack,gdut_reid,reid_tracker,kalman_tracker}.py
 |   \-- web/{app.py, gateway_client.py, templates/dashboard.html}
-|-- tests/                                 # 141 local pytest cases (85 CI; conftest.py isolation)
+|-- tests/                                 # 151 local pytest cases (95 CI; conftest.py isolation)
 |-- scripts/                               # Load tests, paired E2E opt, deploy export, webcam & dashboard
 |-- Output/task3_eval_opt/                 # RTX 3050 opt, switch_to_deploy & paired E2E JSONs
 \-- thesis_report/                         # LaTeX source, generate_gdut_figures.py & 300-DPI GDUT/UI figures
@@ -219,5 +219,11 @@ jobs:
       - run: |
           docker compose -f docker-compose.edge-simulation.yml config -q
           docker compose -f docker-compose.enterprise.yml config -q
+          docker build --check -f Dockerfile .
+          docker build --check -f Dockerfile.gateway .
           docker build -f Dockerfile.gateway -t aegis-gateway:ci-check .
+          docker run --rm aegis-gateway:ci-check python -c \
+            "import fastapi, uvicorn, httpx, sqlalchemy, psycopg2, psutil, src.web.app; print('GATEWAY_IMPORT_OK')"
+          docker run --rm -v "$PWD/requirements_docker.txt:/tmp/req.txt:ro" \
+            python:3.10-slim sh -c "pip install --no-cache-dir --dry-run -r /tmp/req.txt"
 \end{lstlisting}

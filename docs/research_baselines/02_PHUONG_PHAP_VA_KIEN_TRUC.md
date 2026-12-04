@@ -280,9 +280,9 @@ Vị trí module, theo chỉ số layer bắt đầu từ 0:
 
 | Backbone và cấu hình | CoordConv | RepConv | Attention |
 | --- | --- | --- | --- |
-| YOLO11s A3 | — | 0, 1, 3, 5, 7, 17, 20 | — |
+| YOLO11s A3 | - | 0, 1, 3, 5, 7, 17, 20 | - |
 | YOLO11s A6 | 0 | 1, 3, 5, 7, 17, 20 | 10, thay C2PSA |
-| YOLOv8s A3 | — | 0, 1, 3, 5, 7, 16, 19 | — |
+| YOLOv8s A3 | - | 0, 1, 3, 5, 7, 16, 19 | - |
 | YOLOv8s A6 | 0 | 1, 3, 5, 7, 16, 19 | Trong layer 9, sau SPPF |
 
 A5 dùng vị trí attention giống A6 của cùng backbone. A2 chỉ đổi layer 0.
@@ -347,7 +347,7 @@ Hình dùng một khung tổng hợp để tránh rối. Bên trong thực tế 
 
 Concat ghép channel, không cộng các feature map theo từng phần tử. Upsample dùng nearest-neighbor theo YAML nền.
 
-Trong hình, dòng “RepConv — 2 downsampling blocks” nằm trong khung PAN để chỉ hai vị trí layer 17 và 20. Không có một block RepConv tổng duy nhất mà tất cả P3/P4/P5 đều phải đi qua nối tiếp.
+Trong hình, dòng “RepConv: 2 downsampling blocks” nằm trong khung PAN để chỉ hai vị trí layer 17 và 20. Không có một block RepConv tổng duy nhất mà tất cả P3/P4/P5 đều phải đi qua nối tiếp.
 
 Đây cũng là lý do hình ghi **PAN abstraction**: nó mô tả chức năng và các cổng vào/ra ở mức module. Bảng trên mới là cách đọc chính xác các cạnh nối bên trong.
 
@@ -711,7 +711,7 @@ Nếu được hỏi vì sao A6 chưa cao nhất, dùng các bảng và lập lu
 ### Hình và code chốt
 
 - Kiến trúc tổng thể `GDUT_A6_YOLO11s_Overall_Simplified` (`thesis_report/figures/GDUT_A6_YOLO11s_Overall_Simplified.pdf`).
-- Đối chiếu tiền đề Proposed V1 2-class tại [`SHWD_V1/`](../../SHWD_V1/V1_VERIFICATION_SUMMARY.md).
+- Đối chiếu tiền đề Proposed V1 2-class tại [`SHWD_V1/`](../../SHWD_V1/README.md).
 - Mã nguồn Kaggle công khai (`nvthanh2004`): `dataset_pipeline.py`, `albumentations_hardcase_policy.py`, `custom_ablation_modules.py`, `research_trainer.py`, `pretrained_conversion.py`, `run_experiment.py`, `training_recipe.py`, `preflight.py` (lưu tại `docs/kaggle_verified_source/nvthanh2004/`).
 
 ### Dữ liệu và run đã đối chiếu

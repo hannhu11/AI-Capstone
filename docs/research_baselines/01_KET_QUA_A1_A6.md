@@ -267,37 +267,37 @@ Muốn tuyên bố lợi ích tốc độ sau re-parameterization cần một ph
 
 ## 10. Nhìn riêng từng cấu hình: đã đạt được gì?
 
-### A1 — Cấu hình đơn giản nhưng hiệu quả nhất về mAP
+### A1: Cấu hình đơn giản nhưng hiệu quả nhất về mAP
 
 A1 không thêm block vào mạng. Nó tiếp tục học từ Stage1 với dữ liệu tăng cường và thiết lập online augmentation của A1. So với A0, mAP50 test tăng khoảng 1,0 đpt trên YOLO11s và 1,2 đpt trên YOLOv8s; mAP50–95 cùng tăng khoảng 0,6 đpt.
 
 Đây là tín hiệu khá nhất quán giữa hai backbone trong lần chạy này: tiếp tục huấn luyện với chính sách dữ liệu của A1 đem lại hiệu quả tốt. Chưa tách được bao nhiêu phần đến từ thêm epoch, bao nhiêu từ hardaug, mixup hay độ sáng.
 
-### A2 — Tọa độ giúp tăng mAP50, nhưng chưa cho lợi ích định vị nhất quán
+### A2: Tọa độ giúp tăng mAP50, nhưng chưa cho lợi ích định vị nhất quán
 
 Trên test, A2 tăng mAP50 so với A0 ở cả hai backbone: khoảng 0,6 đpt với YOLO11s và 1,1 đpt với YOLOv8s. mAP50–95 chỉ tăng khoảng 0,1 đpt trên YOLO11s, còn YOLOv8s giữ 57,2% ở độ chính xác của log.
 
 Như vậy, cấu hình có CoordConv hoạt động và có kết quả mAP50 tốt hơn mốc Stage1. Nhưng vì A2 cũng có thêm fine-tune và hardaug, đây chưa phải bằng chứng tách riêng tác dụng của hai kênh tọa độ.
 
-### A3 — RepConv không làm mất khả năng học, nhưng cũng chưa chứng minh ưu thế ở box khớp chặt
+### A3: RepConv không làm mất khả năng học, nhưng cũng chưa chứng minh ưu thế ở box khớp chặt
 
 A3 có mAP50 test cao hơn A0 ở hai backbone. Riêng YOLO11s, mAP50–95 lại từ 58,5% xuống 58,3%; YOLOv8s vẫn hiển thị 57,2%. Trên val, A3 YOLO11s có Recall cao nhất nhóm.
 
 Điều đó phù hợp với kết luận rằng cấu hình A3 có thể phát hiện thêm một số object nhưng chất lượng box ở các ngưỡng IoU cao chưa tăng đồng đều. Việc A3 cao hơn A6 ở một vài cột không phải tự thân là dấu hiệu nối sai module; A6 còn đổi stem, attention và box loss.
 
-### A4 — Đã tích hợp Focal-EIoU, nhưng kết quả chưa xác nhận loss mới định vị tốt hơn
+### A4: Đã tích hợp Focal-EIoU, nhưng kết quả chưa xác nhận loss mới định vị tốt hơn
 
 A4 test mAP50 cao hơn A0 khoảng 0,4 đpt trên YOLO11s và 0,8 đpt trên YOLOv8s. Tuy nhiên, mAP50–95 của A4 và A0 bằng nhau trong mức làm tròn của log ở cả hai backbone.
 
 Focal-EIoU trực tiếp tác động mục tiêu học box, nên mAP50–95 là chỉ số cần xem kỹ. Với số liệu hiện tại, cách viết phù hợp là “đã thử nghiệm loss này”, chưa phải “loss này đã chứng minh cải thiện độ khít box so với CIoU”.
 
-### A5 — Attention có hoạt động, nhưng cách gắn vào hai backbone tạo điều kiện học khác nhau
+### A5: Attention có hoạt động, nhưng cách gắn vào hai backbone tạo điều kiện học khác nhau
 
 A5 YOLO11s bị giảm điểm rõ ngay lúc thay C2PSA, rồi phục hồi qua fine-tune. A5 YOLOv8s giữ gần nguyên điểm khởi tạo vì SPPF không bị thay.
 
 Trên test, A5 cao hơn A0 nhẹ về mAP ở cả hai backbone, nhưng vẫn thấp hơn A1. Trên val YOLOv8s, A5 có mAP50 cao hơn A6 một chút, còn mAP50–95 thấp hơn A6. Vì vậy không thể chỉ chọn cột mAP50 để kết luận attention riêng luôn hơn tổ hợp đầy đủ.
 
-### A6 — Tổ hợp triển khai hoàn chỉnh, hiệu quả chưa cộng dồn
+### A6: Tổ hợp triển khai hoàn chỉnh, hiệu quả chưa cộng dồn
 
 A6 khôi phục được mức mAP50 val khoảng 92,5% sau fine-tune. Trên test, YOLOv8s tăng nhẹ so với A0; YOLO11s tăng rất nhẹ mAP50 nhưng giảm mAP50–95.
 

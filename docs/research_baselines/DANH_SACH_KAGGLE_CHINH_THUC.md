@@ -4,13 +4,13 @@
 
 ---
 
-## 1. Nhóm `GDUT_V2` — Tiền xử lý, Stage 1, Ablation A0–A6 & Final Test (11 Notebooks)
+## 1. Nhóm `GDUT_V2`: Tiền xử lý, Stage 1, Ablation A0–A6 & Final Test (11 Notebooks)
 
 | STT | Vai trò / Giai đoạn | Link Kaggle chính thức (`nvthanh2004`) |
 | :---: | :--- | :--- |
 | 1 | **Dataset Preparation & RGB Pixel Deduplication** (`3,174` ảnh gốc $\to$ `3,168` sạch: `1,265` train / `316` val / `1,587` test; loại bỏ `6` ảnh trùng lặp) | https://www.kaggle.com/code/nvthanh2004/gdut-dataset-preparation |
-| 2 | **Stage 1 Backbone/Neck Pretraining — Stock `YOLOv8s`** | https://www.kaggle.com/code/nvthanh2004/gdut-structural-re-parameterize-yolo-architecture1 |
-| 3 | **Stage 1 Backbone/Neck Pretraining — Stock `YOLO11s`** | https://www.kaggle.com/code/nvthanh2004/gdut-structural-re-parameterize-yolo-architecture2 |
+| 2 | **Stage 1 Backbone/Neck Pretraining: Stock `YOLOv8s`** | https://www.kaggle.com/code/nvthanh2004/gdut-structural-re-parameterize-yolo-architecture1 |
+| 3 | **Stage 1 Backbone/Neck Pretraining: Stock `YOLO11s`** | https://www.kaggle.com/code/nvthanh2004/gdut-structural-re-parameterize-yolo-architecture2 |
 | 4 | **Stage 2 Ablation `A0`** (Eval-only Stage 1 baseline) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a0 |
 | 5 | **Stage 2 Ablation `A1`** (`+ HardAug + Online Mixup/V`) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a1 |
 | 6 | **Stage 2 Ablation `A2`** (`+ CoordConv Stem`) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a2 |
@@ -22,7 +22,7 @@
 
 ---
 
-## 2. Nhóm `Baselines` — Hai Mô Hình SOTA Đối Chứng Trực Tiếp Theo Cùng Giao Thức (4 Notebooks)
+## 2. Nhóm `Baselines`: Hai Mô Hình SOTA Đối Chứng Trực Tiếp Theo Cùng Giao Thức (4 Notebooks)
 
 | STT | Vai trò / Mô hình | Tóm tắt số liệu chuẩn `ce2a883e` (Official Test `1,587` ảnh / `9,574` boxes) | Link Kaggle chính thức (`nvthanh2004`) |
 | :---: | :--- | :--- | :--- |

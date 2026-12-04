@@ -1,4 +1,4 @@
-# UAT (User Acceptance Test) & SUS Protocol — AEGIS-CCTV Edge VMS v3.0
+# UAT (User Acceptance Test) & SUS Protocol: AEGIS-CCTV Edge VMS v3.0
 
 > **Field Trial Status:** **Pending Field Trial** (UAT questionnaire and System Usability Scale scores have not yet been collected from external safety officers; this document defines the evaluation protocol and scoring formula without synthetic scores).
 
@@ -31,12 +31,12 @@ Score each item from 1 (Strongly Disagree) to 5 (Strongly Agree):
 |---|---|---|---|
 | 1 | Industrial VMS UI/UX (Video/C960 Webcam, Solo Focus, Multi-Filter, Enroll, CSV Export, HITL Modal) | Complete | `src/web/templates/dashboard.html`, `src/web/app.py` (`/api/predict_image`, `/api/feedback`, `/api/tracking/*`) |
 | 2 | Live Streaming & Transport Controls (MJPEG + Binary JPEG WebSocket `/ws/webcam` + `<canvas>` Vector HUD) | Complete | `process_external_frame(..., return_annotated=False)`, `GET /api/video/*`, Video <-> Webcam switching |
-| 3 | Model Inference Optimization (RepConv Deploy Fusion, Vectorized BiFormer, CUDA AMP FP16, Micro-Batching) | Complete | `custom_ablation_modules.py`, `src/engine/detector.py` (`143.7 FPS` isolated $N=4$ AMP, `65.7 FPS` paired 1080p VMS + MobileNetV3 Re-ID on RTX 3050; 0 box-count delta on 12-frame sample parity) |
+| 3 | Model Inference Optimization (RepConv Deploy Fusion, Vectorized BiFormer, TF32 FP32 Default, Guarded CUDA AMP FP16, Micro-Batching) | Complete | `custom_ablation_modules.py`, `src/engine/detector.py` (`143.7 FPS` isolated $N=4$ AMP, `65.7 FPS` paired 1080p VMS + MobileNetV3 Re-ID on RTX 3050; full 1,587-image test parity `-0.004 pp` TF32 FP32 with `0/30` instability spikes and runtime cuDNN 8.7.0 FP16 guard) |
 | 4 | Hardware Latency, Memory & Multi-Stream Profiling (`gdut_vms_end2end_reid`, `multistream`, `optimization`) | Complete | `Output/task3_eval_opt/gdut_vms_end2end_reid_benchmark.json`, `GET /api/benchmark/summary` |
-| 5 | Automated CI/CD Pipeline | Complete | `.github/workflows/ci.yml` (`ruff`, `compileall`, `pytest` stub suite, Docker Compose validation, Gateway build) |
+| 5 | Automated CI/CD Pipeline | Complete | `.github/workflows/ci.yml` (`ruff`, `compileall`, `pytest` stub suite, Docker Compose validation, `Dockerfile` BuildKit lint, Gateway build + import check, `requirements_docker.txt` dry-run) |
 | 6 | 6-Microservice Docker Architecture (Circuit Breaker + PostgreSQL 16) | Complete | `Dockerfile`, `Dockerfile.gateway`, `deploy/nginx/nginx.conf`, `docker-compose.enterprise.yml` (`frontend-nginx`, `api-gateway`, `ai-inference`, `postgres`, `prometheus`, `grafana`) |
 | 7 | Observability, Metrics & Live Monitoring Dashboards | Complete | `/metrics` (`aegis_cctv_*` + `aegis_gateway_*`), `monitoring/prometheus.yml`, `monitoring/grafana/dashboards/aegis_vms_overview.json` |
-| 8 | Unit & Integration Tests (Local CPU & CI Stub Mode) | Complete | `pytest tests -q` (`141 passed` local CPU / `84 passed, 1 skipped` in GitHub Actions CI covering Confirm-Before-Mint Re-ID, Class-Agnostic NMS, `HALF_OPEN` Circuit Breaker, DB persistence, and Prometheus metrics) |
+| 8 | Unit & Integration Tests (Local CPU & CI Stub Mode) | Complete | `pytest tests -q` (`151 passed` local CPU / `94 passed, 1 skipped` in GitHub Actions CI covering Confirm-Before-Mint Re-ID, Class-Agnostic NMS, `HALF_OPEN` Circuit Breaker, cuDNN FP16 runtime guard, DB persistence, and Prometheus metrics) |
 | 9 | FastAPI Concurrent Load & Stress Test (`C=10..100`) | Complete | `scripts/load_test_api.py` (`446.7–501.1 RPS` in-process ASGI in `Output/load_test_results.json`; `225.2–260.8 RPS`, `p95=69.09–480.67 ms`, `0.0%` errors across `C=10..100` on 6-container Docker in `Output/load_test_enterprise_docker.json`) |
 | 10 | UAT Protocol & SUS Evaluation Framework | Pending Field Trial | `docs/UAT_SURVEY_TEMPLATE_AND_SUS_PROTOCOL.md` (Questionnaire and scenarios finalized; site trial pending) |
-| 11 | English Capstone Thesis Report (`Template_AIP491`, 69 pages) | Complete | `Capstone_Thesis_Report.pdf` & `Capstone_Thesis_Report.docx` |
+| 11 | English Capstone Thesis Report (`Template_AIP491`, 66 pages) | Complete | `Capstone_Thesis_Report.pdf` & `Capstone_Thesis_Report.docx` |

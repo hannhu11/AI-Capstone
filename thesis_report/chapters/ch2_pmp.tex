@@ -88,7 +88,7 @@ The 14-week schedule was organized into four overlapping sprints aligned with AI
 3.3 & Official 1,587-Image Test Eval & Consolidated official test evaluation of all 14 checkpoints (S1/A0 + A1--A6 $\times 2$) on locked GDUT Test. & Thanh & Weeks 9--10 (S3) \\ \hline
 4.1 & AEGIS-CCTV Backend \& UI & FastAPI MJPEG server, Dynamic Taxonomy Adapter, String-First color fix, flat light VMS UI, Image Audit, HITL Feedback. & Nhu & Weeks 8--11 (S3--4) \\ \hline
 4.2 & Optimization \& Profiling & Vectorized \texttt{torch.gather}, \nolinkurl{RepConv.switch_to_deploy()} parity, CUDA AMP FP16, micro-batching ($N=4$), RTX 3050 profiling. & Nhu & Weeks 11--12 (S4) \\ \hline
-4.3 & Docker, CI/CD, QA \& Load Tests & 6-container \& Single-Node Docker, GitHub Actions CI, Prometheus/Grafana (20 metrics), 141 local \texttt{pytest} (85 CI), Dual Load Test (501.1 / 260.8 RPS), UAT/SUS protocol. & Nhu & Weeks 12--13 (S4) \\ \hline
+4.3 & Docker, CI/CD, QA \& Load Tests & 6-container \& Single-Node Docker, GitHub Actions CI, Prometheus/Grafana (20 metrics), 151 local \texttt{pytest} (95 CI), Dual Load Test (501.1 / 260.8 RPS), 10-video/3,000-frame stability runs, UAT/SUS protocol. & Nhu & Weeks 12--13 (S4) \\ \hline
 4.4 & Thesis, Slides \& Defense Prep & English Capstone Report (\texttt{Template\_AIP491}), matching \texttt{.docx} export, defense slides, backup demo video, archival sync. & Nhu, Thanh, Dung & Weeks 13--14 (S4) \\
 \end{longtable}
 \endgroup
@@ -164,4 +164,4 @@ Whenever experimental findings or deployment constraints required adjusting scop
 
 \subsection{Closure and Evaluation}
 
-At project completion, the team conducts a structured closure review to confirm that all deliverables---including the final thesis report, clean source repository, trained model weights, deduplicated dataset archive, presentation slides, and live demonstration setup---are complete, consistent, and reproducible. Following final integration testing, the members hold a retrospective evaluation to document technical lessons learned across data auditing, model fine-tuning, and edge deployment, ensuring the codebase and documentation remain clear for committee review and future handover.
+At project completion, the team conducts a structured closure review to confirm that all deliverables (including the final thesis report, source repository, trained model weights, deduplicated dataset archive, presentation slides, and live demonstration setup) are complete, consistent, and reproducible. Following final integration testing, the members hold a retrospective evaluation to document technical lessons learned across data auditing, model fine-tuning, and edge deployment, ensuring the codebase and documentation remain clear for committee review and future handover.

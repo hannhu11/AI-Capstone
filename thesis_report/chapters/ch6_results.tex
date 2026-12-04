@@ -1,7 +1,7 @@
 \chapter{Results and Discussion}
 \label{chap:results}
 
-This chapter reports experimental results across four tracks: unified \texttt{ce2a883e} baseline reproductions (B1, B2) from all 15 public Kaggle notebooks (\ref{app:kaggle_catalog}); dual-backbone configurations A0--A6 on GDUT-HWD validation (316) and official test (1,587) plus three-seed \textbf{Proposed V1} (\texttt{SHWD\_V1}); RTX 3050 inference optimization, \nolinkurl{RepConv.switch_to_deploy()} parity, paired 1080p VMS + Re-ID, and multi-stream profiling on canonical weights (\texttt{21866da3 $\to$ d422dd1d}); and software QA (\textbf{141/141} local CPU \texttt{pytest}; \textbf{84 passed, 1 skipped} GitHub Actions CI), Dual Load Tests, and failure analysis. Validation and official test splits stay separated throughout.
+This chapter reports experimental results across four tracks: unified \texttt{ce2a883e} baseline reproductions (B1, B2) from all 15 public Kaggle notebooks (\ref{app:kaggle_catalog}); dual-backbone configurations A0--A6 on GDUT-HWD validation (316) and official test (1,587) plus three-seed \textbf{Proposed V1} (\texttt{SHWD\_V1}); RTX 3050 inference optimization, \nolinkurl{RepConv.switch_to_deploy()} parity, full 1,587-image precision and class-agnostic NMS verification, paired 1080p VMS + Re-ID, multi-stream profiling, and 10-video/3,000-frame stability runs on canonical weights (\texttt{21866da3 $\to$ d422dd1d}); and software QA (\textbf{151/151} local CPU \texttt{pytest}; \textbf{94 passed, 1 skipped} GitHub Actions CI), Dual Load Tests, and failure analysis. Validation and official test splits stay separated throughout.
 
 \section{Results and Analysis}
 
@@ -57,7 +57,7 @@ On Official Test (1,587 images; isolated T4 FP32 $B=1$ forward timing, 30 iters 
 
 \subsection{Configuration Comparison (A0--A6 on YOLO11s \& YOLOv8s)}
 
-All 14 checkpoints (A0/S1 and A1--A6 $\times 2$ backbones) share digest \texttt{ce2a883e...} and \texttt{seed = 3407}. Validation results come from \nolinkurl{run_manifest.json} (\texttt{val\_check}, 316 images; Tables~\ref{tab:ch6_val_y11}--\ref{tab:ch6_val_deltas}), while Official Test results come from \nolinkurl{GDUT_final_test_evaluation.ipynb} (1,587 images; Tables~\ref{tab:ch6_test_y11}--\ref{tab:ch6_test_deltas}, Figure~\ref{fig:ch6_ablation_val_test}). Using unrounded 4-decimal percentages from \nolinkurl{test_evaluation/summary.csv} resolves the 1-decimal tie on single-seed 3407 for YOLOv8s (A1 \textbf{88.7328\% / 57.7618\%} vs. A3 \textbf{88.7305\% / 57.1614\%}): YOLO11s A1 peaks internally (\textbf{89.7616\% / 59.0804\%}), followed by V2 A6 (YOLO11s) (\textbf{88.9379\% / 58.0825\%}) and YOLOv8s A1 (\textbf{88.7328\% / 57.7618\%})---all ahead of B1 ($84.85\%$) and B2 ($87.51\%$).
+All 14 checkpoints (A0/S1 and A1--A6 $\times 2$ backbones) share digest \texttt{ce2a883e...} and \texttt{seed = 3407}. Validation results come from \nolinkurl{run_manifest.json} (\texttt{val\_check}, 316 images; Tables~\ref{tab:ch6_val_y11}--\ref{tab:ch6_val_deltas}), while Official Test results come from \nolinkurl{GDUT_final_test_evaluation.ipynb} (1,587 images; Tables~\ref{tab:ch6_test_y11}--\ref{tab:ch6_test_deltas}, Figure~\ref{fig:ch6_ablation_val_test}). Using unrounded 4-decimal percentages from \nolinkurl{test_evaluation/summary.csv} resolves the 1-decimal tie on single-seed 3407 for YOLOv8s (A1 \textbf{88.7328\% / 57.7618\%} vs. A3 \textbf{88.7305\% / 57.1614\%}): YOLO11s A1 peaks internally (\textbf{89.7616\% / 59.0804\%}), followed by V2 A6 (YOLO11s) (\textbf{88.9379\% / 58.0825\%}) and YOLOv8s A1 (\textbf{88.7328\% / 57.7618\%}), all ahead of B1 ($84.85\%$) and B2 ($87.51\%$).
 
 \begin{table}[htbp]
 \centering
@@ -381,7 +381,7 @@ YOLOv8s (Seed 42 ref) & 11,136,374 & 10.16 / 98.4 & 94.23 & 61.05 & 94.45 / 54.9
 
 All four edge benchmarks below execute on the identical deployed checkpoint \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt} (\texttt{d422dd1d...}) exported directly from canonical Kaggle Run A6 (\texttt{21866da3...}) on an \textbf{NVIDIA GeForce RTX 3050 Laptop GPU} (4 GB VRAM, PyTorch \texttt{2.0.0+cu118}, Ultralytics \texttt{8.3.91}).
 
-\noindent\textbf{Detector Optimization Ladder (Table~\ref{tab:ch6_opt_ladder}):} Vectorizing BiFormerBlockLite via \texttt{torch.gather}, fusing RepConv, enabling CUDA AMP FP16, and micro-batching ($N=4$) cut isolated $640 \times 640$ detector latency from \textbf{12.16 ms (82.3 FPS)} to \textbf{6.96 ms/frame (143.7 FPS, $1.75\times$ GPU speedup; $37.8\times$ vs. 4-thread CPU)}, verified on a 12-frame sample parity check ($\Delta = 0$ boxes; mean conf diff $0.00029$ at $B=1$, $0.00022$ at $N=4$; full-test AMP mAP re-evaluation left for future work).
+\noindent\textbf{Detector Optimization Ladder (Table~\ref{tab:ch6_opt_ladder}):} Vectorizing BiFormerBlockLite via \texttt{torch.gather}, fusing RepConv, enabling CUDA AMP FP16, and micro-batching ($N=4$) cut isolated $640 \times 640$ detector latency from \textbf{12.16 ms (82.3 FPS)} to \textbf{6.96 ms/frame (143.7 FPS, $1.75\times$ GPU speedup; $37.8\times$ vs. 4-thread CPU)}, with zero sample box-count drift (mean conf diff $0.00029$ at $B=1$, $0.00022$ at $N=4$), followed by full 1,587-image precision and cuDNN 8.7.0 stability verification in Table~\ref{tab:ch6_fulltest_precision_nms}.
 
 \begin{table}[htbp]
 \centering
@@ -392,7 +392,7 @@ All four edge benchmarks below execute on the identical deployed checkpoint \nol
 \begin{tabular}{|l|l|c|r|r|r|r|l|}
 \hline
 \rowcolor{slatehdr}
-\textbf{Optimization Stage} & \textbf{Hardware / Precision} & \textbf{Batch} & \textbf{Latency (ms/f)} & \textbf{FPS} & \textbf{VRAM (MB)} & \textbf{Speedup} & \textbf{Box / Conf Parity (12 Frames)} \\
+\textbf{Optimization Stage} & \textbf{Hardware / Precision} & \textbf{Batch} & \textbf{Latency (ms/f)} & \textbf{FPS} & \textbf{VRAM (MB)} & \textbf{Speedup} & \textbf{Sample Box / Conf Parity} \\
 \hline
 CPU Reference (4-Thread) & CPU FP32 & 1 & 263.12 & 3.8 & 0.0 & $0.05\times$ & CPU FP32 Ref \\ \hline
 \textbf{Before} (Loop BiFormer) & RTX 3050 FP32 (TF32) & 1 & 12.16 & 82.3 & 222.5 & $1.00\times$ & GPU FP32 Ref (12/12 boxes) \\ \hline
@@ -426,7 +426,7 @@ Peak Allocated VRAM (FP32 / AMP FP16) & 179.59 / 226.75 MB & 179.59 / 233.23 MB 
 \end{table}
 
 \FloatBarrier
-\noindent\textbf{Paired 1080p VMS + Re-ID and Multi-Stream Scaling (Tables~\ref{tab:ch6_e2e_paired}--\ref{tab:ch6_multistream}):} Using alternating paired shared detections ($n=120$ at $1920\times 1080$, \nolinkurl{gdut_vms_end2end_reid_benchmark.json}), 3-strip HSV/Lab + HOG Re-ID adds \textbf{$+2.88$ ms} over TF32 detection ($12.15 \to 15.03$ ms, \textbf{66.5 FPS}), and gated MobileNetV3-Small brings total Re-ID overhead to \textbf{$+3.07$ ms} ($15.22$ ms, \textbf{65.7 FPS}, \textbf{$+0.19$ ms} marginal over 3-Strip across 4 deep calls: $20.45$ vs. $15.04$ ms). Full batched 1080p multi-stream profiling (H.264 decode + resize + AMP FP16 + overlay, \nolinkurl{rtx3050_gdut_a6_batched_multistream_results.json}) stays under \textbf{586 MB VRAM} at $N=8$ and passes the 25 FPS per-stream SLA at \textbf{$N=1$ (45.3 FPS)} and \textbf{$N=2$ (29.0 FPS/stream)}, dropping below 25 FPS at $N=4$ ($15.4$ FPS) and $N=8$ ($7.9$ FPS) due to CPU decode saturation (suitable for 12--15 FPS industrial sampling or multi-node scaling).
+\noindent\textbf{Paired 1080p VMS + Re-ID and Multi-Stream Scaling (Tables~\ref{tab:ch6_e2e_paired}--\ref{tab:ch6_multistream}):} Using alternating paired shared detections ($n=120$ at $1920\times 1080$, \nolinkurl{gdut_vms_end2end_reid_benchmark.json}), 3-strip HSV/Lab + HOG Re-ID adds \textbf{$+2.88$ ms} over TF32 detection ($12.15 \to 15.03$ ms, \textbf{66.5 FPS}), and gated MobileNetV3-Small brings total Re-ID overhead to \textbf{$+3.07$ ms} ($15.22$ ms, \textbf{65.7 FPS}, \textbf{$+0.19$ ms} marginal over 3-Strip across 4 deep calls: $20.45$ vs. $15.04$ ms). Full batched 1080p multi-stream profiling (H.264 decode + resize + detector + overlay) confirms that both the \textbf{Safe Production TF32 FP32} default (\nolinkurl{rtx3050_gdut_a6_batched_multistream_tf32_safe.json}: \textbf{45.8 FPS} at $N=1$, \textbf{25.6 FPS/stream} at $N=2$, $12.4$ FPS at $N=4$, $\le 584$ MB VRAM) and the AMP FP16 reference (\nolinkurl{rtx3050_gdut_a6_batched_multistream_results.json}: \textbf{45.3 FPS} at $N=1$, \textbf{29.0 FPS/stream} at $N=2$, $15.4$ FPS at $N=4$, $7.9$ FPS at $N=8$, $\le 586$ MB VRAM) satisfy the 25 FPS per-stream SLA for $N \in \{1, 2\}$ concurrent 1080p streams while saturating host CPU decode at $N \ge 4$.
 
 \begin{table}[htbp]
 \centering
@@ -452,29 +452,35 @@ Peak Allocated VRAM (FP32 / AMP FP16) & 179.59 / 226.75 MB & 179.59 / 233.23 MB 
 
 \begin{table}[htbp]
 \centering
-\caption{End-to-End 1080p Batched Multi-Stream Profiling of Canonical Rep-YOLO11s-GDUT-A6 (\texttt{21866da3 $\to$ d422dd1d}) on RTX 3050 ($N=1,2,4,8$).}
+\caption{End-to-End 1080p Batched Multi-Stream Profiling of Canonical Rep-YOLO11s-GDUT-A6 (\texttt{21866da3 $\to$ d422dd1d}) on RTX 3050 Under Safe Production TF32 FP32 and AMP FP16.}
 \label{tab:ch6_multistream}
 \resizebox{\textwidth}{!}{%
-\renewcommand{\arraystretch}{1.14}
-\begin{tabular}{|c|r|r|r|r|r|r|r|c|}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{|l|c|r|r|r|r|r|r|r|c|}
 \hline
 \rowcolor{slatehdr}
-\textbf{Streams ($N$)} & \textbf{Agg. FPS} & \textbf{FPS / Stream} & \textbf{Mean (ms)} & \textbf{p95 (ms)} & \textbf{GPU Util (\%)} & \textbf{VRAM (MB)} & \textbf{Power (W)} & \textbf{25 FPS SLA} \\
+\textbf{Precision Mode} & \textbf{$N$} & \textbf{Agg. FPS} & \textbf{FPS / Stream} & \textbf{Mean (ms)} & \textbf{p95 (ms)} & \textbf{GPU (\%)} & \textbf{VRAM (MB)} & \textbf{Power (W)} & \textbf{25 FPS SLA} \\
 \hline
-1 & 45.3 & \textbf{45.3} & 21.91 & 27.89 & 36.7 & 356.0 & 35.2 & \textbf{PASS} \\ \hline
-2 & 58.1 & \textbf{29.0} & 34.13 & 37.94 & 47.5 & 486.0 & 57.1 & \textbf{PASS} \\ \hline
-4 & 61.6 & 15.4 & 64.24 & 71.03 & 39.1 & 486.0 & 47.8 & Below 25 FPS (10--15 FPS CCTV ok) \\ \hline
-8 & \textbf{62.9} & 7.9  & 124.36 & 132.50 & 50.1 & 586.0 & 52.1 & Requires stride-2 / multi-node \\ \hline
+\rowcolor{tblhl}
+\textbf{TF32 FP32 (Prod. Default)} & \textbf{1} & 45.8 & \textbf{45.8} & 21.55 & 25.65 & 59.8 & 414.0 & 38.2 & \textbf{PASS} \\ \hline
+\rowcolor{tblhl}
+\textbf{TF32 FP32 (Prod. Default)} & \textbf{2} & 51.2 & \textbf{25.6} & 38.48 & 41.26 & 55.3 & 544.0 & 43.0 & \textbf{PASS} \\ \hline
+TF32 FP32 (Prod. Default) & 4 & 49.8 & 12.4 & 79.61 & 92.45 & 53.5 & 584.0 & 42.8 & Below 25 FPS (10--15 FPS ok) \\ \hline
+\hline
+AMP FP16 Reference & 1 & 45.3 & \textbf{45.3} & 21.91 & 27.89 & 36.7 & 356.0 & 35.2 & \textbf{PASS} \\ \hline
+AMP FP16 Reference & 2 & 58.1 & \textbf{29.0} & 34.13 & 37.94 & 47.5 & 486.0 & 57.1 & \textbf{PASS} \\ \hline
+AMP FP16 Reference & 4 & 61.6 & 15.4 & 64.24 & 71.03 & 39.1 & 486.0 & 47.8 & Below 25 FPS (10--15 FPS ok) \\ \hline
+AMP FP16 Reference & 8 & \textbf{62.9} & 7.9  & 124.36 & 132.50 & 50.1 & 586.0 & 52.1 & Requires stride-2 / multi-node \\ \hline
 \end{tabular}}
 \end{table}
 
 \subsection{Software QA, Dual Load Testing, Field Audit, and Failure Analysis}
 
 \begin{itemize}[leftmargin=1.8em, itemsep=2.5pt]
-  \item \textbf{Automated \texttt{pytest} Suite:} Local workspace CPU runs pass \textbf{141/141} tests (\textbf{140 passed, 1 skipped} in weightless stub mode), and GitHub Actions CI passes \textbf{84 passed, 1 skipped} across 85 tests covering Dynamic Taxonomy (\texttt{cls=2}$\to$\texttt{yellow}), Class-Agnostic NMS, Confirm-Before-Mint Re-ID with 15-frame TTL and 10-frame color hysteresis, 100-frame stationary-worker retention, 8-frame debouncing, Circuit Breaker \texttt{HALF\_OPEN} probing, Binary WebSocket \texttt{/ws/webcam} lifecycle and error-ack, Role APIs, PostgreSQL fallback, and benchmark parity.
+  \item \textbf{Automated \texttt{pytest} Suite:} Local workspace CPU runs pass \textbf{151/151} tests (\textbf{150 passed, 1 skipped} in weightless stub mode), and GitHub Actions CI passes \textbf{94 passed, 1 skipped} across 95 tests covering Dynamic Taxonomy (\texttt{cls=2}$\to$\texttt{yellow}), Class-Agnostic NMS, Confirm-Before-Mint Re-ID with 15-frame TTL and 10-frame color hysteresis, 100-frame stationary-worker retention, 8-frame debouncing, cuDNN 8.7.0 FP16 runtime guard, multi-tab WebSocket reference counting, corrupt upload and dead-RTSP rejection, Circuit Breaker \texttt{HALF\_OPEN} probing, Role APIs, PostgreSQL fallback, and benchmark parity.
   \item \textbf{Dual API Load Testing (Table~\ref{tab:ch6_load_test}, Figure~\ref{fig:ch6_opt_load}):} Across $C \in \{10, 25, 50, 100\}$ (1,400 requests/tier via \nolinkurl{scripts/load_test_api.py}), both profiles sustain \textbf{0.0\% HTTP error}: \textbf{4A In-Process ASGI} reaches \textbf{446.7--501.1 RPS} (p95 $30.56$--$199.25$ ms), and \textbf{4B 6-Container Docker} reaches \textbf{260.8--225.2 RPS} (p95 $69.09$--$480.67$ ms) through Nginx $\to$ Gateway $\to$ PostgreSQL.
   \item \textbf{Live CCTV, Cgroup Telemetry \& Usability Protocol:} Verified on 1080p/4K construction clips (\texttt{video\_test/}) and synthetic WebRTC \texttt{/ws/webcam} streams (35--46 ms RTT, 34.7 FPS). Prometheus cgroup v2 working-set RAM (in MiB) tracked \texttt{docker stats} closely (86.7--91.2 MiB vs. 86.48--88.91 MiB on Gateway; 3,009.3--3,020.6 MiB vs. 2.939--2.944 GiB $=$ 3,009.5--3,014.7 MiB on AI Inference at \texttt{45.3 fps / 13.3 ms}, a $\approx 0.2\%$ / $\approx 5.9$ MiB scrape-timing offset). A structured field usability evaluation protocol based on the System Usability Scale~\cite{brooke1996sus} has been prepared for post-defense trials with construction safety officers.
-  \item \textbf{Concrete Failure Regimes:} (1) \textbf{Small Bare Heads (\texttt{none}):} lowest recall ($77.3\%$ on A6, $68.0\%$ on B1) in shadowed $<32\times 32$ px scaffolding regions, mitigated by \nolinkurl{NONE_CONF_THRESHOLD=0.25}; (2) \textbf{Inter-Color Leakage:} $2\%\text{--}7\%$ off-diagonal confusion on A6 vs. $1\%\text{--}12\%$ on A1 under class-wise NMS (Figure~\ref{fig:ch6_test_curves}), mitigated against overlapping multi-color duplicate boxes at runtime via \texttt{agnostic\_nms=True} (unit-tested; full-test confusion re-evaluation left for future work); (3) \textbf{OOD Civilian Headgear:} live C960 Ultra testing showed pith helmets triggering \texttt{none} ($0.52\text{--}0.87$), glossy motorcycle helmets oscillating \texttt{white}/\texttt{yellow}, and carved wooden textures triggering $0.35$ transient boxes; and (4) \textbf{Module/Loss Limits:} $-5.49$ pp C2PSA replacement drop on \texttt{YOLO11s V2 A5/A6} and Focal-EIoU tiny-\texttt{person} trade-off on \texttt{SHWD\_V1 A4} ($p=0.0144$).
+  \item \textbf{Concrete Failure Regimes:} (1) \textbf{Small Bare Heads (\texttt{none}):} lowest recall ($77.3\%$ on A6, $68.0\%$ on B1) in shadowed $<32\times 32$ px scaffolding regions, mitigated by \nolinkurl{NONE_CONF_THRESHOLD=0.25}; (2) \textbf{Inter-Color Leakage:} $2\%\text{--}7\%$ off-diagonal confusion on A6 vs. $1\%\text{--}12\%$ on A1 under class-wise NMS (Figure~\ref{fig:ch6_test_curves}), mitigated against overlapping multi-color duplicate boxes at runtime via \texttt{agnostic\_nms=True} (verified across all 1,587 official test images in Table~\ref{tab:ch6_fulltest_precision_nms}, removing all 169 cross-class duplicate pairs across 144 images and cutting background false positives by 17.49\%); (3) \textbf{OOD Civilian Headgear:} live C960 Ultra testing showed pith helmets triggering \texttt{none} ($0.52\text{--}0.87$), glossy motorcycle helmets oscillating \texttt{white}/\texttt{yellow}, and carved wooden textures triggering $0.35$ transient boxes; and (4) \textbf{Module/Loss \& Dense-Crowd Limits:} $-5.49$ pp C2PSA replacement drop on \texttt{YOLO11s V2 A5/A6}, Focal-EIoU tiny-\texttt{person} trade-off on \texttt{SHWD\_V1 A4} ($p=0.0144$), and per-worker MobileNetV3 latency growth on dense 4K crowds (Table~\ref{tab:ch6_site_soak_resilience}).
 \end{itemize}
 
 \begin{table}[htbp]
@@ -511,16 +517,78 @@ Peak Allocated VRAM (FP32 / AMP FP16) & 179.59 / 226.75 MB & 179.59 / 233.23 MB 
 
 \FloatBarrier
 
+\subsubsection{Full-Test Precision Parity, Class-Agnostic NMS, and Continuous Site Stability}
+
+To replace sample-level assumptions with complete empirical evidence, we evaluated the deployed checkpoint (\texttt{d422dd1d...}) across all \textbf{1,587 official GDUT-HWD test images (9,574 boxes)} on the RTX 3050 workstation (PyTorch \texttt{2.0.0+cu118}, \texttt{cuDNN 8.7.0}, Ultralytics \texttt{8.3.91}), and executed a 10-video real construction site evaluation, a 3,000-frame continuous soak test, and three I/O fault-tolerance probes (Tables~\ref{tab:ch6_fulltest_precision_nms}--\ref{tab:ch6_site_soak_resilience}).
+
+First, full-test reconciliation confirms exact six-decimal Precision/Recall parity against the official Kaggle Tesla T4 evaluation ($P=0.901942$, $R=0.842808$ locally vs.\ $0.901942 / 0.842807$ on Kaggle), with \nolinkurl{RepConv.switch_to_deploy()} yielding \textbf{$\Delta \text{mAP@50} = 0.000000$} against unfused \texttt{best.pt} (\texttt{0.898137} vs.\ \texttt{0.898137} at \texttt{batch=16, iou=0.60}). The $+0.695$ pp mAP@50 and $+1.494$ pp mAP@50--95 offset between local Strict FP32 ($89.63\% / 59.58\%$) and Kaggle ($88.94\% / 58.08\%$) arises solely from \texttt{compute\_ap} curve integration differences between Ultralytics \texttt{8.3.91} and \texttt{8.4.115}. Second, the production default \textbf{TF32 FP32} matches Strict FP32 within \textbf{$\Delta = -0.004$ pp} mAP@50 ($0/30$ repeat spikes), whereas unguarded FP16 cuDNN kernels on \texttt{cuDNN 8.7.0} trigger intermittent forward spikes ($2/30$ runs up to $488.1$ px on an identical tensor), collapsing full-test mAP@50 to $58.94\%$ ($B=1$) and $52.62\%$ ($B=8$); disabling cuDNN FP16 kernels via the automatic \nolinkurl{cudnn.flags(enabled=False)} runtime guard eliminates all spikes ($0/30$) and restores $87.90\% / 58.00\%$ mAP. Third, enabling \textbf{Class-Agnostic NMS} (\texttt{agnostic\_nms=True}) at the VMS operating point (\texttt{conf=0.25, iou=0.45}) eliminates all \textbf{169} overlapping cross-class duplicate pairs across 144 images ($119$ color-vs.-color and $50$ helmet-vs.-\texttt{none}), cuts background false positives by \textbf{$-17.49\%$} ($955 \to 788$), increases Micro-F1 by \textbf{$+0.87$ pp} ($86.22\% \to 87.09\%$), and raises \texttt{none} Precision by \textbf{$+1.27$ pp} ($+0.56$ pp F1) with \textbf{0.00 pp} \texttt{none} Recall loss.
+
+\begin{table}[htbp]
+\centering
+\caption{Full-Test (1,587 Official Images, 9,574 Boxes) Precision Parity, cuDNN 8.7.0 Diagnosis, and Class-Agnostic NMS Evaluation on RTX 3050 (\nolinkurl{gdut_a6_fulltest_amp_parity_1587.json} \& \nolinkurl{gdut_a6_fulltest_agnostic_nms_1587.json}).}
+\label{tab:ch6_fulltest_precision_nms}
+\resizebox{\textwidth}{!}{%
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{|l|r|r|r|r|l|}
+\hline
+\rowcolor{slatehdr}
+\textbf{Evaluation Mode / Protocol (1,587 Test Images)} & \textbf{mAP@50 (\%)} & \textbf{mAP@50--95 (\%)} & \textbf{Infer (ms)} & \textbf{Spikes (30$\times$)} & \textbf{Verified Full-Test Finding} \\
+\hline
+\multicolumn{6}{|l|}{\textit{Part A: Precision Parity \& Fusion (\texttt{conf=0.001, iou=0.70, rect=True}, Ultralytics 8.3.91)}} \\ \hline
+Strict FP32 (\texttt{TF32=False}, Fused \texttt{d422dd1d}) & 89.63 & 59.58 & 13.19 & 0 / 30 & $\Delta \text{mAP@50}=0.000000$ vs.\ unfused; Kaggle $P/R$ exact to 6 dec. \\ \hline
+\rowcolor{tblhl}
+\textbf{TF32 FP32 (Production Default, \texttt{TF32=True})} & \textbf{89.63} & \textbf{59.58} & \textbf{10.67} & \textbf{0 / 30} & \textbf{$\Delta = -0.004$ pp mAP@50 / $+0.004$ pp mAP@50--95 vs.\ FP32} \\ \hline
+Unguarded AMP FP16 (\texttt{cuDNN 8.7.0}, $B=1$ / $B=8$) & 58.94 / 52.62 & 37.76 / 33.74 & 23.62 / 9.09 & 2 / 30 & Stochastic cuDNN 8.7.0 FP16 kernel overflow (spikes up to 488 px) \\ \hline
+Guarded AMP FP16 (\nolinkurl{cudnn=False}, $B=8$) & 87.90 & 58.00 & 8.77 & 0 / 30 & Zero spikes; $-1.73$ pp vs.\ FP32 from FP16 quantization alone \\ \hline
+\hline
+\multicolumn{6}{|l|}{\textit{Part B: Operating-Point NMS Comparison (\texttt{TF32 FP32}, \texttt{conf=0.25, iou=0.45})}} \\ \hline
+Class-Wise NMS (\nolinkurl{agnostic_nms=False}) & 90.16 & 63.27 & 9.64 & -- & 169 cross-class dup pairs (144 imgs); 955 $\text{FP}_{\text{bg}}$; 86.22\% Micro-F1 \\ \hline
+\rowcolor{tblhl}
+\textbf{Class-Agnostic NMS (\nolinkurl{agnostic_nms=True})} & \textbf{90.00} & \textbf{63.22} & \textbf{9.84} & -- & \textbf{0 dup pairs ($-100\%$); 788 $\text{FP}_{\text{bg}}$ ($-17.49\%$); 87.09\% Micro-F1 ($+0.87$ pp); \texttt{none} P $+1.27$ pp / R $0.00$ pp} \\ \hline
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Ten-Video Real Construction Site Evaluation, 3,000-Frame Continuous Soak Stability, and I/O Fault Tolerance on RTX 3050 (\texttt{TF32 FP32}, \nolinkurl{multivideo_soak_v24_audit.json}).}
+\label{tab:ch6_site_soak_resilience}
+\resizebox{\textwidth}{!}{%
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular}{|l|c|r|r|r|r|l|}
+\hline
+\rowcolor{slatehdr}
+\textbf{Site Video / Stress Probe} & \textbf{Resolution} & \textbf{Peak Active} & \textbf{Mean E2E (ms)} & \textbf{Mean FPS} & \textbf{ID / Active} & \textbf{Confirmed Alerts / Stability Outcome} \\
+\hline
+\texttt{brickmasonry 11.mp4} & 568$\times$320 & 1 & 14.48 & \textbf{69.1} & 1.00$\times$ & 0 alerts; stable single-worker ID \\ \hline
+\nolinkurl{real_cctv_unauthorized_...mp4} & 768$\times$432 & 1 & 17.53 & \textbf{57.0} & 2.00$\times$ & \textbf{1 bare-head alert} confirmed ($K=8$) \\ \hline
+\texttt{concreting 10.mp4} & 406$\times$720 & 2 & 20.55 & \textbf{48.7} & 2.00$\times$ & 0 alerts; vertical mobile clip \\ \hline
+\nolinkurl{19832500-hd_1920_1080_25fps.mp4} & 1920$\times$1080 & 2 & 32.15 & \textbf{31.1} & 1.00$\times$ & 0 alerts; exact 2-worker ID stability \\ \hline
+\nolinkurl{construction_site_workers_1080p.mp4} & 1920$\times$1080 & 1 & 33.22 & \textbf{30.1} & 1.00$\times$ & 0 alerts; bundled sample reference clip \\ \hline
+\nolinkurl{19832492-hd_1920_1080_25fps.mp4} & 1920$\times$1080 & 3 & 37.47 & \textbf{26.7} & 1.33$\times$ & 0 alerts; real-time 1080p ($\ge 25$ FPS) \\ \hline
+\nolinkurl{10810476-hd_1920_1080_30fps.mp4} & 1920$\times$1080 & 11 & 71.58 & 14.0 & 1.73$\times$ & 0 alerts; dense crowd CPU/Re-ID load \\ \hline
+\nolinkurl{15100676_2160_3840_30fps.mp4} & 2160$\times$3840 & 10 & 83.62 & 12.0 & 1.50$\times$ & 0 alerts; vertical 4K decode + Re-ID \\ \hline
+\nolinkurl{14842935_2160_3840_30fps.mp4} & 2160$\times$3840 & 9 & 104.17 & 9.6 & 1.56$\times$ & 1 bare-head alert; vertical 4K crowd \\ \hline
+\nolinkurl{13921040-uhd_3840_2160_30fps.mp4} & 3840$\times$2160 & 17 & 146.40 & 6.8 & 2.18$\times$ & 2 alerts; 4K decode + linear Re-ID limit \\ \hline
+\hline
+\rowcolor{tblhl}
+\textbf{3,000-Frame Continuous Soak} & 1920$\times$1080 & 1--2 & 25.1--43.6 & 23.0--39.8 & $\le 2$ prof. & \textbf{$\Delta \text{VRAM} = +0.00$ MB} (104.2/358.0 MB); 8 temp IDs consolidated; 0 leaks \\ \hline
+\rowcolor{tblhl}
+\textbf{3 I/O Fault-Tolerance Probes} & WS / MP4 / RTSP & -- & -- & -- & -- & Multi-tab \texttt{/ws/webcam} ref-count OK (5/5); corrupt MP4 HTTP 400 (0 leaked files); dead RTSP fast-fail \textbf{1.52 s} HTTP 400 \\ \hline
+\end{tabular}}
+\end{table}
+
+\FloatBarrier
+
 \section{Discussion}
 
 Across the five-class GDUT-HWD experiments, data quality and color-safe augmentation proved at least as influential as architectural changes on a medium-sized training split (1,265 base / 2,530 Stage 2 images). Removing the six exact cross-split pixel duplicates eliminated evaluation leakage, while preserving helmet hue and saturation (\texttt{hsv\_h = 0}, \texttt{hsv\_s = 0}) alongside illumination and occlusion transforms yielded the largest single jump in generalization: configuration A1 gained $+0.95$ pp test mAP@50 on YOLO11s and $+1.28$ pp on YOLOv8s over Stage 1. When two-class baselines from the literature were reproduced under the exact same five-class Stage 1 protocol, their limitations became clear. In B1 (YOLO11n-DCRCF), inserting four uninitialized SBA blocks and deformable convolutions reduced pretrained parameter transfer to $26.22\%$, pulling bare-head (\texttt{none}) recall down to $68.0\%$. In B2 (YOLOv8s-DWR-ASPP-NWD), DWR and ASPP expanded deployment size to $16.28\text{M}$ parameters and slowed Tesla T4 latency to $22.396\text{ ms}$, allowing Stage-1-preserving A6 (YOLO11s) to surpass both baselines in accuracy, bare-head sensitivity, compactness, and inference speed.
 
 Comparing the internal configurations A0--A6 also highlights important trade-offs. The fact that A1 slightly outperformed A6 on five-class test mAP@50 ($89.76\%$ vs.\ $88.94\%$) stems from two concrete factors: A1 retained online \texttt{mixup = 0.1} whereas A2--A6 disabled mixup, and replacing YOLO11s's pretrained C2PSA block with BiFormerBlockLite caused an immediate $-5.49$ pp drop at initialization (whereas appending BiFormer after SPPF on YOLOv8s preserved $91.88\%$ initialization mAP@50). Results from the auxiliary three-seed two-class study (\texttt{SHWD\_V1}) reinforce this view: neck RepConv (V1 A2) reliably lowers FP16 latency ($p=0.0386$) and tightens zero-shot HHW SD by $4.7\times$, while Focal-EIoU can penalize tiny bare-head recall ($p=0.0144$).
 
-On the edge deployment side, separating raw GPU inference from full video pipeline execution clarifies the real operational bottleneck on entry-level workstations. After vectorizing BiFormer, fusing RepConv, and enabling AMP FP16 micro-batching ($N=4$), the detector reaches \textbf{143.7 FPS} on an RTX 3050, and a paired 1080p stream with ByteTrack and gated MobileNetV3 Re-ID runs at \textbf{65.7 FPS}. However, scaling to four or eight simultaneous 1080p streams saturates host CPU H.264 decoding first, capping 25 FPS per-stream SLA compliance at $N \in \{1, 2\}$ cameras per RTX 3050 node.
+On the edge deployment side, separating raw GPU inference from full video pipeline execution clarifies the real operational bottleneck on entry-level workstations. After vectorizing BiFormer, fusing RepConv, and enabling AMP FP16 micro-batching ($N=4$), the isolated detector reaches \textbf{143.7 FPS} on an RTX 3050, and a paired 1080p stream with ByteTrack and gated MobileNetV3 Re-ID runs at \textbf{65.7 FPS}. Full-test 1,587-image evaluation further shows why production defaults matter: while TF32 FP32 preserves strict FP32 accuracy ($\Delta = -0.004$ pp) with zero instability spikes and still meets 25 FPS per stream for $N \in \{1, 2\}$ 1080p cameras ($45.8$ / $25.6$ FPS), unguarded FP16 cuDNN kernels on \texttt{cuDNN 8.7.0} fail stochastically and require the automatic \nolinkurl{cudnn.flags(enabled=False)} guard. Across 10 real construction clips, the end-to-end VMS sustains $26.7\text{--}69.1$ FPS on sparse scenes ($1\text{--}3$ workers, $320\text{p}\text{--}1080\text{p}$), but throughput declines to $14.0$ FPS at 11 simultaneous workers (1080p) and $6.8$ FPS at 17 workers (4K) because software H.264 decoding and per-worker MobileNetV3-Small Re-ID extraction scale linearly with active crowd size.
 
 \section{Recommendations}
 
-For practical deployment on construction sites, configuration choice should match site priorities. Teams prioritizing peak overall recall on standard hardware can deploy YOLO11s A1 ($89.76\%$ test mAP@50), whereas deployments emphasizing compact structural re-parameterization and lower inter-color confusion should use fused YOLO11s A6 ($88.94\%$ test mAP@50, $9.48\text{M}$ fused parameters, $15.207\text{ ms}$ on T4), or YOLOv8s A6 when peak precision ($93.21\%$ val) is prioritized. Before exporting checkpoints to ONNX or TensorRT, engineers should always run an FP32 numerical parity check after \nolinkurl{RepConv.switch_to_deploy()} so branch fusion introduces no silent degradation.
+For practical deployment on construction sites, configuration choice should match site priorities. Teams prioritizing peak overall recall on standard hardware can deploy YOLO11s A1 ($89.76\%$ test mAP@50), whereas deployments emphasizing compact structural re-parameterization and lower inter-color confusion should use fused YOLO11s A6 ($88.94\%$ test mAP@50, $9.48\text{M}$ fused parameters, $15.207\text{ ms}$ on T4), or YOLOv8s A6 when peak precision ($93.21\%$ val) is prioritized. Before exporting checkpoints to ONNX or TensorRT, engineers should always run a full-test FP32 numerical parity check after \nolinkurl{RepConv.switch_to_deploy()} and verify FP16 runtime stability on the target cuDNN version rather than relying on short sample clips.
 
-In live CCTV operation, we recommend keeping Class-Agnostic NMS enabled with a dedicated bare-head threshold (\nolinkurl{NONE_CONF_THRESHOLD = 0.25}) and symmetrical 8-frame debouncing to balance safety sensitivity against false alarms. On RTX 3050-class edge nodes, assigning one to two 1080p feeds per GPU preserves the 25 FPS real-time target, while denser camera banks should either reduce sampling to 10--15 FPS or scale horizontally with additional \texttt{ai-inference} containers behind the gateway. Finally, site operators should periodically review flagged incidents through the Human-in-the-Loop feedback panel so locally common out-of-distribution headgear (such as civilian pith or motorcycle helmets) can be folded into incremental fine-tuning rounds.
+In live CCTV operation, we recommend keeping TF32 FP32 as the default precision on RTX 3050-class nodes alongside Class-Agnostic NMS, a dedicated bare-head threshold (\nolinkurl{NONE_CONF_THRESHOLD = 0.25}), and symmetrical 8-frame debouncing to eliminate overlapping cross-class boxes without losing bare-head recall. Assigning one to two 1080p feeds per GPU preserves the 25 FPS real-time target for typical crew sizes, while dense 4K scenes or larger camera banks should either downsample inputs to 1080p, batch MobileNetV3 Re-ID crops, reduce sampling to 10--15 FPS, or scale horizontally with additional \texttt{ai-inference} containers behind the gateway. Finally, site operators should periodically review flagged incidents through the Human-in-the-Loop feedback panel so locally common out-of-distribution headgear (such as civilian pith or motorcycle helmets) can be folded into incremental fine-tuning rounds.

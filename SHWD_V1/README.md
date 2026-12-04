@@ -1,4 +1,4 @@
-# Proposed V1 — Two-Class Cross-Domain Study (`SHWD` + Zero-Shot `HHW`)
+# Proposed V1: Two-Class Cross-Domain Study (`SHWD` + Zero-Shot `HHW`)
 
 This directory contains the notebooks and raw CSV evaluation outputs for the preliminary two-class binary study (`hat`, `person`) evaluated on **SHWD** (7,581 images; 1,517 test images) and tested zero-shot on **HHW** (1,766 test images). These results motivated the streamlined five-class **Proposed V2** architecture on GDUT-HWD and are kept separate from the five-class benchmark.
 
