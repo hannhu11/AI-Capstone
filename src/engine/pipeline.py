@@ -139,6 +139,28 @@ def _apply_target_resolution(frame: np.ndarray, target_resolution: str) -> np.nd
     return frame
 
 
+def _is_fatal_cuda_error(err_msg: str) -> bool:
+    """
+    Distinguishes genuinely unrecoverable CUDA context corruption from transient CUDA errors.
+    PyTorch 2.0 appends boilerplate 'Compile with TORCH_USE_CUDA_DSA to enable device-side assertions.'
+    to ALL CUDA RuntimeErrors, so we must match 'device-side assert triggered' rather than the substring
+    'device-side assert' to avoid falsely killing the Uvicorn server with os._exit(1).
+    """
+    msg = str(err_msg or "").lower()
+    return any(
+        sig in msg
+        for sig in (
+            "illegal memory access",
+            "device-side assert triggered",
+            "misaligned address",
+            "illegal instruction",
+            "unspecified launch failure",
+            "hardware stack error",
+            "context is destroyed",
+        )
+    )
+
+
 class CCTVSurveillancePipeline:
     """Thread-safe Enterprise CCTV Surveillance, Tracking, Re-ID & Video Control Pipeline."""
 
@@ -758,19 +780,7 @@ class CCTVSurveillancePipeline:
                     traceback.print_exc()
                     last_error_log_time = curr_t
 
-                err_msg = str(e).lower()
-                if any(
-                    sig in err_msg
-                    for sig in (
-                        "illegal memory access",
-                        "device-side assert",
-                        "misaligned address",
-                        "illegal instruction",
-                        "unspecified launch failure",
-                        "hardware stack error",
-                        "context is destroyed",
-                    )
-                ):
+                if _is_fatal_cuda_error(str(e)):
                     os._exit(1)
 
                 try:
@@ -993,9 +1003,22 @@ class CCTVSurveillancePipeline:
             if len(head_dets) > 0:
                 valid_head = []
                 for hd in head_dets:
-                    bw = float(hd[2] - hd[0])
-                    bh = float(hd[3] - hd[1])
-                    valid_head.append(bw >= 8.0 and bh >= 8.0 and (bw / max(1.0, bh)) <= 2.4)
+                    bx1, by1, bx2, by2 = float(hd[0]), float(hd[1]), float(hd[2]), float(hd[3])
+                    bw = bx2 - bx1
+                    bh = by2 - by1
+                    touches_lr_edge = (bx1 <= 3.0) or (bx2 >= (w_frame - 3.0))
+                    touches_tb_edge = (by1 <= 3.0) or (by2 >= (h_frame - 3.0))
+                    # Reject extreme truncated border slivers (e.g. 16px arm/laptop edge artifact)
+                    is_edge_sliver = (
+                        (touches_lr_edge and (bw < 22.0 or (bw / max(1.0, bh)) < 0.48))
+                        or (touches_tb_edge and (bh < 20.0 or (bh / max(1.0, bw)) < 0.45))
+                    )
+                    valid_head.append(
+                        bw >= 8.0
+                        and bh >= 8.0
+                        and (bw / max(1.0, bh)) <= 2.4
+                        and not is_edge_sliver
+                    )
                 head_dets = head_dets[np.array(valid_head, dtype=bool)] if any(valid_head) else np.empty((0, 6), dtype=np.float32)
 
             active_tracks = self.tracker.update(head_dets, frame=None)

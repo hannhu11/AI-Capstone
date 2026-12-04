@@ -118,6 +118,7 @@ class SpatialSafetyEngine:
 
         # Spatial-Centroid Alert Debouncing (suppress duplicates within radius if track ID switches)
         self.recent_alert_centroids: List[Tuple[float, float, float]] = []  # (norm_cx, norm_cy, timestamp)
+        self._recent_head_alert_centroids: List[Tuple[float, float, float, Any]] = []  # (norm_cx, norm_cy, ts, worker_id)
         self.spatial_debounce_distance: float = 0.08
 
         # Background ThreadPoolExecutor for Non-blocking Snapshot Disk I/O
@@ -126,6 +127,7 @@ class SpatialSafetyEngine:
     def reset(self):
         """Clean-slate reset on video switch or camera reload."""
         self.recent_alert_centroids.clear()
+        self._recent_head_alert_centroids.clear()
 
     def _evaluate_head_tracked_frame(
         self,
@@ -145,6 +147,12 @@ class SpatialSafetyEngine:
         worker_reports: List[Dict[str, Any]] = []
         alert_events: List[Dict[str, Any]] = []
         h_frame, w_frame = frame_bgr.shape[:2]
+        active_canonical_ids_in_frame = {
+            getattr(t, "canonical_id", t.track_id)
+            for t in tracks
+            if not (hasattr(t, "state") and t.state == TrackState.Removed)
+            and not (getattr(t, "is_predicted", False) or getattr(t, "time_since_update", 0) > 0)
+        }
 
         for track in tracks:
             if hasattr(track, "state") and track.state == TrackState.Removed:
@@ -157,7 +165,13 @@ class SpatialSafetyEngine:
             px1, py1, px2, py2 = [float(v) for v in track.tlbr]
             pw = max(0.0, px2 - px1)
             ph = max(0.0, py2 - py1)
-            if pw < 8.0 or ph < 8.0 or (pw * ph) < 64.0:
+            touches_lr_edge = (px1 <= 3.0) or (px2 >= (w_frame - 3.0))
+            touches_tb_edge = (py1 <= 3.0) or (py2 >= (h_frame - 3.0))
+            is_edge_sliver = (
+                (touches_lr_edge and (pw < 22.0 or (pw / max(1.0, ph)) < 0.48))
+                or (touches_tb_edge and (ph < 20.0 or (ph / max(1.0, pw)) < 0.45))
+            )
+            if pw < 8.0 or ph < 8.0 or (pw * ph) < 64.0 or is_edge_sliver:
                 continue
 
             border_margin = max(16, int(0.04 * min(h_frame, w_frame)))
@@ -250,9 +264,12 @@ class SpatialSafetyEngine:
             strict_cooldown_passed = (not track.is_alerted) or ((now - track.last_alert_timestamp) >= self.cooldown_seconds)
             norm_cx = (px1 + px2) / (2.0 * max(1, w_frame))
             norm_cy = (py1 + py2) / (2.0 * max(1, h_frame))
+            # Suppress same-spot ID-switch duplicates while never letting one active worker silence
+            # a distinct coexisting unhelmeted worker standing nearby in the same frame.
             is_spatially_debounced = any(
                 np.hypot(norm_cx - rcx, norm_cy - rcy) < self.spatial_debounce_distance
-                for rcx, rcy, _ in self.recent_alert_centroids
+                and not (rwid != effective_track_id and rwid in active_canonical_ids_in_frame)
+                for rcx, rcy, _, rwid in self._recent_head_alert_centroids
             )
 
             should_alert = (
@@ -266,6 +283,7 @@ class SpatialSafetyEngine:
                 track.is_alerted = True
                 track.last_alert_timestamp = now
                 self.recent_alert_centroids.append((norm_cx, norm_cy, now))
+                self._recent_head_alert_centroids.append((norm_cx, norm_cy, now, effective_track_id))
                 snapshot_filename, snapshot_path, crop_filename, crop_path = self._generate_violation_snapshot(
                     frame_bgr, report, camera_id, now_str
                 )
@@ -316,6 +334,10 @@ class SpatialSafetyEngine:
         # Prune expired alert centroids older than cooldown_seconds
         self.recent_alert_centroids = [
             (cx, cy, ts) for (cx, cy, ts) in self.recent_alert_centroids
+            if (now - ts) < self.cooldown_seconds
+        ]
+        self._recent_head_alert_centroids = [
+            (cx, cy, ts, wid) for (cx, cy, ts, wid) in self._recent_head_alert_centroids
             if (now - ts) < self.cooldown_seconds
         ]
 
@@ -868,11 +890,7 @@ class SpatialSafetyEngine:
                 pip_tag = f"ZOOM CROP: #{report['track_id']}"
                 cv2.putText(vis, pip_tag, (pip_x1 + 4, pip_y1 - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 220, 255), 1, cv2.LINE_AA)
 
-        # 4. Overlay HUD banner at bottom
-        banner_h = 75
-        cv2.rectangle(vis, (0, h - banner_h), (w, h), (15, 15, 25), -1)
-        cv2.line(vis, (0, h - banner_h), (w, h - banner_h), (0, 0, 255), 2)
-
+        # 4. Overlay HUD banner at bottom (auto-scaled to frame width to prevent clipping on 640px webcams)
         violations_text = " | ".join([v.replace("_", " ") for v in report["violations"]])
         role_note = report.get("historical_role_title") or report.get("role_title") or ""
         custom_note = f" [{report['custom_label']}]" if report.get("custom_label") else ""
@@ -880,8 +898,40 @@ class SpatialSafetyEngine:
         line1 = f"CRITICAL SAFETY VIOLATION | Camera: {camera_id} | {timestamp_str}"
         line2 = f"ID #{report['track_id']}{custom_note}{role_suffix} ({report['confidence']*100:.1f}%) | {violations_text}"
 
-        cv2.putText(vis, line1, (20, h - 45), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 220, 255), 2, cv2.LINE_AA)
-        cv2.putText(vis, line2, (20, h - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 100, 255), 2, cv2.LINE_AA)
+        pad_x = max(10, int(round(w * 0.015)))
+        max_text_w = max(120, w - 2 * pad_x)
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        base_scale = 0.70 if w >= 1100 else (0.52 if w >= 760 else 0.44)
+
+        def _fit_banner_text(text: str, start_scale: float) -> Tuple[str, float, int]:
+            scale = start_scale
+            thick = 2 if scale >= 0.58 else 1
+            while scale > 0.28:
+                (tw, _), _ = cv2.getTextSize(text, font, scale, thick)
+                if tw <= max_text_w:
+                    return text, scale, thick
+                scale = round(scale - 0.04, 2)
+                thick = 2 if scale >= 0.58 else 1
+            trimmed = text
+            while len(trimmed) > 16:
+                trimmed = trimmed[:-4] + "..."
+                (tw, _), _ = cv2.getTextSize(trimmed, font, scale, 1)
+                if tw <= max_text_w:
+                    return trimmed, scale, 1
+            return trimmed, scale, 1
+
+        line1_fit, s1, t1 = _fit_banner_text(line1, base_scale)
+        line2_fit, s2, t2 = _fit_banner_text(line2, base_scale)
+        (_, h1), _ = cv2.getTextSize(line1_fit, font, s1, t1)
+        (_, h2), _ = cv2.getTextSize(line2_fit, font, s2, t2)
+        banner_h = max(46, min(78, h1 + h2 + 26))
+        cv2.rectangle(vis, (0, h - banner_h), (w, h), (15, 15, 25), -1)
+        cv2.line(vis, (0, h - banner_h), (w, h - banner_h), (0, 0, 255), 2)
+
+        y1_txt = h - banner_h + h1 + 9
+        y2_txt = h - 9
+        cv2.putText(vis, line1_fit, (pad_x, y1_txt), font, s1, (0, 220, 255), t1, cv2.LINE_AA)
+        cv2.putText(vis, line2_fit, (pad_x, y2_txt), font, s2, (0, 100, 255), t2, cv2.LINE_AA)
 
         # 5. Save snapshot file asynchronously via background thread pool
         filename = f"violation_worker_{report['track_id']}_{timestamp_ms}.jpg"

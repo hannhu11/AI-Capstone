@@ -1454,3 +1454,184 @@ def test_websocket_webcam_disconnect_switch_mp4_error_ack_and_blank_probe(monkey
     assert _read_non_blank_probe(_FakeCap(black), warmup=3) is None
     assert _read_non_blank_probe(_FakeCap(flat_gray), warmup=3) is None
     assert _read_non_blank_probe(_FakeCap(img_360), warmup=3) is not None
+
+
+def test_v24_short_term_doorway_swap_never_hijacks_id():
+    """Rapid doorway swap (dt=1.5s, dist~0.01) between two different people MUST NOT hijack ID #1."""
+    from src.engine.gdut_reid import UpperTorsoIdentityProfile
+
+    # 1. Color Subspace Hard Veto: blocks cross-color deep hijack even if generic MobileNetV3 deep_sim=0.70
+    gal_unit = UpperTorsoReIDGallery(ttl_seconds=600.0, sim_thresh=0.70, use_deep=False)
+    col_a = np.zeros(474, dtype=np.float32)
+    col_a[0] = 1.0
+    tex_a = np.zeros(46, dtype=np.float32)
+    tex_a[0] = 1.0
+    deep_a = np.zeros(712, dtype=np.float32)
+    deep_a[0] = 1.0
+    prof_a = UpperTorsoIdentityProfile(
+        worker_id=1,
+        head_box=np.array([200.0, 80.0, 250.0, 130.0], dtype=np.float32),
+        helmet_class="none",
+        strip_sig=np.concatenate([col_a, tex_a]),
+        deep_sig=deep_a,
+        torso_roi=(160, 140, 290, 290),
+        frame_idx=0,
+        now_ts=100.0,
+    )
+    # Different shirt color (sim_color=0.58 < 0.64), similar plain-shirt texture & deep=0.70
+    col_b = np.zeros(474, dtype=np.float32)
+    col_b[0] = 0.58
+    col_b[1] = float(np.sqrt(1.0 - 0.58 ** 2))
+    tex_b = np.zeros(46, dtype=np.float32)
+    tex_b[0] = 0.84
+    tex_b[1] = float(np.sqrt(1.0 - 0.84 ** 2))
+    deep_b = np.zeros(712, dtype=np.float32)
+    deep_b[0] = 0.70
+    deep_b[1] = float(np.sqrt(1.0 - 0.70 ** 2))
+    _sim, vetoed = gal_unit._compute_appear_subscores(
+        prof_a, np.concatenate([col_b, tex_b]), deep_b, skip_hard_veto=False, dt_seconds=15.0
+    )
+    assert vetoed is True
+
+    # 2. Full end-to-end doorway swap at dt=1.5s & exact same doorway position (dist=0.01)
+    gal = UpperTorsoReIDGallery(ttl_seconds=600.0, sim_thresh=0.70, use_deep=True, min_confirm_hits=6, device="cpu")
+    if not gal.prewarm():
+        gal = UpperTorsoReIDGallery(ttl_seconds=600.0, sim_thresh=0.70, use_deep=False, min_confirm_hits=6)
+
+    f_a = _make_person_scene(person_a=(320, 90, "blue_slate"), person_b=None)
+    f_b = _make_person_scene(person_a=None, person_b=(324, 92, "orange_hivis"))
+    head_a = np.array([296.0, 90.0, 344.0, 146.0], dtype=np.float32)
+    head_b = np.array([300.0, 92.0, 348.0, 148.0], dtype=np.float32)
+
+    for fidx in range(8):
+        pa = gal.associate(1, head_a, "none", f_a, frame_idx=fidx, now_ts=100.0 + fidx * 0.04)
+        gal.update_frame_end([pa.worker_id], fidx, now_ts=100.0 + fidx * 0.04)
+    assert pa.worker_id == 1
+
+    # Person A leaves; 1.5 seconds later Person B enters the EXACT same spot -> MUST mint ID #2
+    gal.update_frame_end([], 9, now_ts=100.4)
+    for step, fidx in enumerate(range(10, 16)):
+        pb = gal.associate(2, head_b, "none", f_b, frame_idx=fidx, now_ts=101.8 + step * 0.04)
+        gal.update_frame_end([pb.worker_id], fidx, now_ts=101.8 + step * 0.04)
+    assert pb.worker_id == 2, f"Rapid doorway swap hijacked ID #1 (got #{pb.worker_id})"
+
+
+def test_v24_bytetrack_reactivate_gap_swap_breaks_binding():
+    """If ByteTrack re_activate() reuses raw_id=1 after a >=3-frame gap for a different person, Step 1 MUST break binding."""
+    gal = UpperTorsoReIDGallery(ttl_seconds=600.0, sim_thresh=0.70, use_deep=False, min_confirm_hits=6)
+    f_a = _make_person_scene(person_a=(320, 90, "blue_slate"), person_b=None)
+    f_b = _make_person_scene(person_a=None, person_b=(320, 90, "orange_hivis"))
+    head_box = np.array([296.0, 90.0, 344.0, 146.0], dtype=np.float32)
+
+    for fidx in range(8):
+        pa = gal.associate(1, head_box, "yellow", f_a, frame_idx=fidx, now_ts=100.0 + fidx * 0.04)
+        gal.update_frame_end([pa.worker_id], fidx, now_ts=100.0 + fidx * 0.04)
+    assert gal.raw_to_canonical.get(1) == 1
+
+    # 5-frame track-lost gap while Person A leaves and Person B steps into the doorway
+    for fidx in range(8, 13):
+        gal.update_frame_end([], fidx, now_ts=100.4 + (fidx - 8) * 0.04)
+
+    # ByteTrack hands SAME raw_id=1 to Person B
+    for step, fidx in enumerate(range(13, 19)):
+        pb = gal.associate(1, head_box, "none", f_b, frame_idx=fidx, now_ts=101.0 + step * 0.04)
+        gal.update_frame_end([pb.worker_id], fidx, now_ts=101.0 + step * 0.04)
+    assert pb.worker_id == 2, f"ByteTrack re_activate hijacked ID #1 (got #{pb.worker_id})"
+    assert gal.profiles[1].last_known_helmet_color is None or gal.profiles[1].worker_id == 1
+
+
+def test_v24_exit_truncation_and_chest_occlusion_preserve_anchors_after_35s():
+    """Border-truncated exit frames & chest-held helmet occlusion MUST NOT poison clean anchors over a 35s exit."""
+    gal = UpperTorsoReIDGallery(ttl_seconds=600.0, sim_thresh=0.70, use_deep=False, min_confirm_hits=6)
+    f_clean = _make_person_scene(person_a=(260, 90, "blue_slate"), person_b=None)
+    head_clean = np.array([236.0, 90.0, 284.0, 146.0], dtype=np.float32)
+
+    # Confirm Person A (white helmet) for 12 clean full-torso frames -> locks clean anchors + PRIOR WHITE
+    for fidx in range(12):
+        pa = gal.associate(1, head_clean, "white", f_clean, frame_idx=fidx, now_ts=100.0 + fidx * 0.04)
+        gal.update_frame_end([pa.worker_id], fidx, now_ts=100.0 + fidx * 0.04)
+    assert pa.worker_id == 1
+    assert len(gal.profiles[1].anchor_strips) >= 1
+    assert gal.profiles[1].last_known_helmet_color == "white"
+    anc_snapshot = gal.profiles[1].anchor_strips[0].copy()
+
+    # 8 frames of chest-held bright yellow helmet occlusion across Person A's navy torso
+    f_occ = f_clean.copy()
+    cv2.rectangle(f_occ, (205, 165), (315, 295), (20, 235, 245), -1)
+    for fidx in range(12, 16):
+        p_occ = gal.associate(1, head_clean, "none", f_occ, frame_idx=fidx, now_ts=100.5 + (fidx - 12) * 0.04)
+        gal.update_frame_end([p_occ.worker_id], fidx, now_ts=100.5 + (fidx - 12) * 0.04)
+
+    # 10 bottom-edge truncated exit frames (vis < 0.35, garbage wall/edge crop)
+    f_edge = np.full((540, 960, 3), 210, dtype=np.uint8)
+    head_edge = np.array([236.0, 445.0, 284.0, 501.0], dtype=np.float32)
+    for fidx in range(16, 26):
+        p_ex = gal.associate(1, head_edge, "none", f_edge, frame_idx=fidx, now_ts=100.7 + (fidx - 16) * 0.04)
+        gal.update_frame_end([p_ex.worker_id], fidx, now_ts=100.7 + (fidx - 16) * 0.04)
+
+    # Clean anchor MUST be completely untouched
+    assert np.allclose(gal.profiles[1].anchor_strips[0], anc_snapshot)
+
+    # Person A exits for 35 SECONDS, then returns bare-headed at shifted X=540 -> MUST recover ID #1!
+    gal.update_frame_end([], 27, now_ts=102.0)
+    f_ret = _make_person_scene(person_a=(540, 94, "blue_slate"), person_b=None)
+    head_ret = np.array([516.0, 94.0, 564.0, 150.0], dtype=np.float32)
+    p_ret = gal.associate(88, head_ret, "none", f_ret, frame_idx=28, now_ts=137.0)
+    assert p_ret.worker_id == 1, f"Lost identity after 35s exit + edge truncation (got #{p_ret.worker_id})"
+    assert p_ret.last_known_helmet_color == "white"
+    assert p_ret.status == "VIOLATION"
+
+
+def test_v24_edge_sliver_banner_autofit_cuda_guard_and_coexisting_alerts(tmp_path, monkeypatch):
+    """Covers B6 (16px edge sliver), B7 (640px banner auto-fit), B8 (CUDA DSA false exit), and B10 (coexisting alerts)."""
+    import src.engine.spatial_safety as ss_mod
+    from src.engine.pipeline import _is_fatal_cuda_error
+
+    # 1. B8: PyTorch 2.0 boilerplate hint must NOT be classified as fatal os._exit(1)
+    transient_msg = (
+        "RuntimeError: CUDA error: unknown error\n"
+        "Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions."
+    )
+    assert _is_fatal_cuda_error(transient_msg) is False
+    assert _is_fatal_cuda_error("CUDA error: device-side assert triggered") is True
+    assert _is_fatal_cuda_error("CUDA error: an illegal memory access was encountered") is True
+
+    # 2. B6: 16px left-edge arm/laptop sliver MUST NOT pass head-tracked evaluation or fire alert
+    engine = SpatialSafetyEngine(consecutive_frames_thresh=1, cooldown_seconds=30.0, min_tracklet_len=0)
+    frame_640 = _make_person_scene(width=640, height=360)
+    sliver = STrack(STrack.tlbr_to_tlwh(np.array([-0.3, 114.9, 16.0, 149.6], dtype=np.float32)), score=0.68, cls_id=4)
+    sliver.track_id = 11
+    sliver.canonical_id = 11
+    sliver.is_activated = True
+    sliver.head_cls_name = "none"
+    rep_sliver, alerts_sliver = engine.evaluate_frame(
+        [sliver], [], frame_640, camera_id="EMEET SmartCam C960 Ultra",
+        is_helmet_only=True, role_policy=DEFAULT_ROLE_HIERARCHY, use_head_tracking=True,
+    )
+    assert rep_sliver == [] and alerts_sliver == []
+
+    # 3. B7 + B10: Two distinct coexisting nearby workers BOTH alert, and 640px snapshot banner renders without clipping
+    monkeypatch.setattr(ss_mod, "SNAPSHOTS_DIR", tmp_path)
+    t1 = STrack(STrack.tlbr_to_tlwh(np.array([200.0, 90.0, 248.0, 146.0], dtype=np.float32)), score=0.91, cls_id=4)
+    t1.track_id = 1
+    t1.canonical_id = 1
+    t1.is_activated = True
+    t1.head_cls_name = "none"
+    t1.historical_helmet_color = "white"
+
+    t2 = STrack(STrack.tlbr_to_tlwh(np.array([235.0, 92.0, 283.0, 148.0], dtype=np.float32)), score=0.89, cls_id=4)
+    t2.track_id = 2
+    t2.canonical_id = 2
+    t2.is_activated = True
+    t2.head_cls_name = "none"
+
+    reps, alerts = engine.evaluate_frame(
+        [t1, t2], [], frame_640, camera_id="EMEET SmartCam C960 Ultra",
+        is_helmet_only=True, role_policy=DEFAULT_ROLE_HIERARCHY, use_head_tracking=True,
+    )
+    assert len(reps) == 2
+    assert len(alerts) == 2, f"Distinct coexisting workers should both alert, got {len(alerts)}"
+    saved_snap = cv2.imread(alerts[0]["snapshot_path"])
+    assert saved_snap is not None and saved_snap.shape == (360, 640, 3)
+    # Rightmost 6px margin inside banner must stay dark background (zero text clipping off right edge)
+    assert float(saved_snap[316:358, 634:640].mean()) < 40.0

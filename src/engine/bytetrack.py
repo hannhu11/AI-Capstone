@@ -56,7 +56,7 @@ class STrack:
         self.last_alert_timestamp = 0.0
         self.last_violation_types: List[str] = []
         self.last_helmet_color: Optional[str] = None
-        self.color_history: deque[Optional[str]] = deque(maxlen=15)
+        self.color_history: deque[Optional[str]] = deque(maxlen=7)
         self.unconfirmed_misses = 0
         self.history_centers: List[Tuple[float, float]] = []
         self.hist: Optional[np.ndarray] = None
