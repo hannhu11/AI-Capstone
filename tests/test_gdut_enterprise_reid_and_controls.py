@@ -1635,3 +1635,25 @@ def test_v24_edge_sliver_banner_autofit_cuda_guard_and_coexisting_alerts(tmp_pat
     assert saved_snap is not None and saved_snap.shape == (360, 640, 3)
     # Rightmost 6px margin inside banner must stay dark background (zero text clipping off right edge)
     assert float(saved_snap[316:358, 634:640].mean()) < 40.0
+
+
+def test_dashboard_auto_recovers_stale_browser_webcam_on_reload():
+    """
+    Regression test for abrupt /ws/webcam tab close / F5 reload:
+    Verifies dashboard.html bootstrapDashboard() detects stale `browser_webcam` backend state
+    and auto-restores the selected video clip instead of hanging on a black MJPEG stream.
+    """
+    import re as _re
+    from pathlib import Path as _Path
+
+    root_dir = _Path(__file__).resolve().parent.parent
+    dash_html = (root_dir / "src" / "web" / "templates" / "dashboard.html").read_text(encoding="utf-8")
+
+    assert "backendVideoSource" in dash_html
+    assert "STATE.backendVideoSource = String(data.video_source || '');" in dash_html
+    boot_m = _re.search(r"async function bootstrapDashboard\(\)\s*\{(.*?)\n    \}", dash_html, _re.S)
+    assert boot_m is not None
+    boot_body = boot_m.group(1)
+    assert "STATE.backendVideoSource === 'browser_webcam'" in boot_body
+    assert "switchSelectedVideo(defaultClip, { skipSetMode: true })" in boot_body
+    assert "pagehide" in boot_body and "stopBrowserWebcam()" in boot_body

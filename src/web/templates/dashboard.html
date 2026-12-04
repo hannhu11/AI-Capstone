@@ -1227,6 +1227,7 @@
     const STATE = {
       sourceMode: 'video', // 'video' | 'webcam'
       wasWebcamActive: false,
+      backendVideoSource: '',
       registryTab: 'active',
       focusTrackId: null,
       filterColors: [],
@@ -1329,10 +1330,20 @@
         grafanaBtn.href = `${window.location.protocol}//${window.location.hostname || 'localhost'}:3000`;
       }
       await Promise.all([loadStatusAndModels(), loadVideos(), loadRolePolicy(), refreshFeedbackSummary()]);
+      // Auto-recover video stream if previous browser tab crashed/reloaded mid-webcam session
+      if (STATE.sourceMode === 'video' && STATE.backendVideoSource === 'browser_webcam') {
+        const defaultClip = document.getElementById('videoSourceSelect')?.value;
+        if (defaultClip) {
+          await switchSelectedVideo(defaultClip, { skipSetMode: true });
+        }
+      }
       bindTransportListeners();
       bindCanvasClickToFocus();
       window.addEventListener('resize', () => {
         if (STATE.webcamSocket) drawWebcamOverlay();
+      });
+      window.addEventListener('pagehide', () => {
+        if (STATE.webcamSocket || STATE.webcamStream) stopBrowserWebcam();
       });
       const actionInp = document.getElementById('actionModalInput');
       if (actionInp) {
@@ -1349,6 +1360,7 @@
     async function loadStatusAndModels() {
       try {
         const data = await apiJson('/api/status');
+        STATE.backendVideoSource = String(data.video_source || '');
         const sel = document.getElementById('modelSelect');
         const models = data.available_models || [];
         sel.innerHTML = '';
@@ -1477,7 +1489,7 @@
         overlayCvs.style.display = 'none';
         mjpegImg.style.display = 'block';
         const activeClip = document.getElementById('videoSourceSelect')?.value;
-        if (!opts.skipRestore && (prevMode === 'webcam' || wasWebcamRunning) && activeClip) {
+        if (!opts.skipRestore && (prevMode === 'webcam' || wasWebcamRunning || STATE.backendVideoSource === 'browser_webcam') && activeClip) {
           STATE.wasWebcamActive = false;
           switchSelectedVideo(activeClip, { skipSetMode: true });
         } else if (!mjpegImg.getAttribute('src')) {
@@ -1494,6 +1506,7 @@
       STATE.wasWebcamActive = false;
       try {
         await apiJson('/api/switch_source', { method: 'POST', body: JSON.stringify({ video_source: path }) });
+        STATE.backendVideoSource = path;
         document.getElementById('liveStream').src = '/video_feed?t=' + Date.now();
         showToast('Restored video stream: ' + path.split('/').pop());
         pollAll();

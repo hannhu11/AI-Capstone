@@ -2096,5 +2096,118 @@
     "amp_fp16_cudnn_enabled_spikes_gt_10px": "2/30 (max_diffs up to 488.10 px; baseline 1.67 px)",
     "amp_fp16_cudnn_disabled_spikes_gt_10px": "0/30 (bit-identical 1.57 px across all 30 runs)",
     "tf32_fp32_vms_default_spikes_gt_10px": "0/30 (bit-identical 0.1356 px across all 30 runs)"
+  },
+  "kaggle_88_94_reconciliation": {
+    "reconciled_at": "2026-12-05 02:17:05",
+    "local_env": {
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "torch": "2.0.0+cu118",
+      "ultralytics": "8.3.91",
+      "default_cfg_iou": 0.7
+    },
+    "kaggle_env": {
+      "device": "Tesla T4 (14912 MiB)",
+      "torch": "2.11.0+cu130",
+      "ultralytics": "8.4.115",
+      "python": "3.13.16",
+      "checkpoint": "GDUT_A6_YOLO11s_canonical_best.pt (21866da3...)",
+      "val_call": "y.val(data=data, split='test', imgsz=640, batch=16, device='0', plots=True)"
+    },
+    "kaggle_official_metrics": {
+      "mAP50": 0.889379,
+      "mAP50_95": 0.580825,
+      "precision": 0.901942,
+      "recall": 0.842807
+    },
+    "reconciliation_passes": [
+      {
+        "label": "1_deploy_b8_iou070_rect_fp32",
+        "checkpoint": "rep_yolo11s_gdut_a6_deploy.pt",
+        "checkpoint_sha256": "d422dd1d826c3bc2292d4074dba8bc52db2a7115baef0fd74310a25a3050b100",
+        "kwargs": {
+          "batch": 8,
+          "iou": 0.7,
+          "rect": true,
+          "half": false
+        },
+        "mAP50": 0.896332,
+        "mAP50_95": 0.595769,
+        "precision": 0.9018,
+        "recall": 0.8423,
+        "delta_vs_kaggle_mAP50_pp": 0.6953,
+        "delta_vs_kaggle_mAP50_95_pp": 1.4944,
+        "wall_s": 56.12
+      },
+      {
+        "label": "2_deploy_b16_iou060_rect_fp32",
+        "checkpoint": "rep_yolo11s_gdut_a6_deploy.pt",
+        "checkpoint_sha256": "d422dd1d826c3bc2292d4074dba8bc52db2a7115baef0fd74310a25a3050b100",
+        "kwargs": {
+          "batch": 16,
+          "iou": 0.6,
+          "rect": true,
+          "half": false
+        },
+        "mAP50": 0.898137,
+        "mAP50_95": 0.596598,
+        "precision": 0.9011,
+        "recall": 0.8441,
+        "delta_vs_kaggle_mAP50_pp": 0.8758,
+        "delta_vs_kaggle_mAP50_95_pp": 1.5773,
+        "wall_s": 44.98
+      },
+      {
+        "label": "3_deploy_b16_iou060_square_fp32",
+        "checkpoint": "rep_yolo11s_gdut_a6_deploy.pt",
+        "checkpoint_sha256": "d422dd1d826c3bc2292d4074dba8bc52db2a7115baef0fd74310a25a3050b100",
+        "kwargs": {
+          "batch": 16,
+          "iou": 0.6,
+          "rect": false,
+          "half": false
+        },
+        "mAP50": 0.897632,
+        "mAP50_95": 0.595481,
+        "precision": 0.9026,
+        "recall": 0.8386,
+        "delta_vs_kaggle_mAP50_pp": 0.8253,
+        "delta_vs_kaggle_mAP50_95_pp": 1.4656,
+        "wall_s": 46.49
+      },
+      {
+        "label": "4_canonical_unfused_b16_iou060_rect_fp32",
+        "checkpoint": "GDUT_A6_YOLO11s_canonical_best.pt",
+        "checkpoint_sha256": "21866da3396e36a408236b1c3717bff0ed5b99f2e59e9cbbbce96ea6bdb68233",
+        "kwargs": {
+          "batch": 16,
+          "iou": 0.6,
+          "rect": true,
+          "half": false
+        },
+        "mAP50": 0.898137,
+        "mAP50_95": 0.596597,
+        "precision": 0.901071,
+        "recall": 0.844102,
+        "delta_vs_kaggle_mAP50_pp": 0.8757,
+        "delta_vs_kaggle_mAP50_95_pp": 1.5773,
+        "wall_s": 52.74
+      },
+      {
+        "label": "5_canonical_unfused_default_val_iou070_fp32",
+        "checkpoint": "GDUT_A6_YOLO11s_canonical_best.pt",
+        "checkpoint_sha256": "21866da3396e36a408236b1c3717bff0ed5b99f2e59e9cbbbce96ea6bdb68233",
+        "kwargs": {
+          "batch": 16,
+          "half": false
+        },
+        "mAP50": 0.896417,
+        "mAP50_95": 0.595745,
+        "precision": 0.901942,
+        "recall": 0.842808,
+        "delta_vs_kaggle_mAP50_pp": 0.7037,
+        "delta_vs_kaggle_mAP50_95_pp": 1.492,
+        "wall_s": 35.98
+      }
+    ]
   }
 }
