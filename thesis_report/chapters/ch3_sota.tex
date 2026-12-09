@@ -15,70 +15,170 @@ Early hardhat detectors relied on HOG features, skin-tone thresholds, circular H
 
 \section{Key Studies and Theories}
 
-\subsection{Backbone and Neck Foundations: YOLOv8s vs. YOLO11s}
+\subsection{Backbone, Neck, and Decoupled Head Foundations: YOLOv8s vs. YOLO11s}
 
-Both YOLOv8s~\cite{jocher2023yolov8} and YOLO11s~\cite{ultralytics2024yolo11} follow a Backbone--PAN Neck--Decoupled Head layout over strides 8, 16, and 32 ($8,400$ anchor points at $640 \times 640$). Three differences shape our experiments: (1) YOLOv8s uses C2f blocks while YOLO11s uses lighter C3k2 blocks; (2) YOLOv8s ends its backbone with SPPF at layer 9 ($512 \times 20 \times 20$), whereas YOLO11s appends C2PSA attention at layer 10; and (3) YOLO11s replaces the two $3 \times 3$ classification convolutions (\texttt{cv3}) of YOLOv8s with depthwise-separable blocks.
-
-\subsection{Structural Re-Parameterization (RepVGG / RepConv)}
-
-Proposed by Ding et al.~\cite{ding2021repvgg}, RepConv decouples multi-branch training capacity from single-path inference latency. During training, parallel convolutional branches operate on $\mathbf{X} \in \mathbb{R}^{B \times C_{\text{in}} \times H \times W}$ before a shared SiLU activation $\sigma(\cdot)$:
+Both YOLOv8s~\cite{jocher2023yolov8} and YOLO11s~\cite{ultralytics2024yolo11} follow a single-stage Backbone--PAN Neck--Anchor-Free Decoupled Head architecture operating over three spatial strides $s \in \{8, 16, 32\}$. At an input resolution of $640 \times 640$ pixels, the detector evaluates
 \begin{equation}
-\mathbf{Y} = \sigma\!\left(\mathrm{BN}_3(\mathrm{Conv}_{3\times 3}(\mathbf{X})) + \mathrm{BN}_1(\mathrm{Conv}_{1\times 1}(\mathbf{X})) + \mathbb{I}_{[C_{\text{in}}=C_{\text{out}} \land s=1]} \cdot \mathrm{BN}_{\text{id}}(\mathbf{X})\right).
+N_{\text{anc}} = \left(\frac{640}{8}\right)^2 + \left(\frac{640}{16}\right)^2 + \left(\frac{640}{32}\right)^2 = 80^2 + 40^2 + 20^2 = 8,400
+\label{eq:sota_anchors}
+\end{equation}
+dense anchor points spanning fine-scale P3 ($80 \times 80$, sensitive to distant heads under $32 \times 32$ pixels), mid-scale P4 ($40 \times 40$), and coarse-scale P5 ($20 \times 20$, carrying global scene context). Four architectural differences between YOLOv8s and YOLO11s govern our ablation and deployment trade-offs:
+\begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
+  \item \textbf{Core Cross-Stage Feature Blocks (\texttt{C2f} vs. \texttt{C3k2}):} YOLOv8s builds every backbone and neck stage from \texttt{C2f} blocks, which split the projected feature map into two equal halves ($0.5 C$ channels each), route one half sequentially through $n$ residual $3 \times 3$ bottlenecks, and concatenate all intermediate outputs ($0.5(n + 2) C$ channels) before a final $1 \times 1$ fusion convolution. YOLO11s replaces \texttt{C2f} with \texttt{C3k2}, which retains the dual-branch cross-stage split but substitutes customizable smaller $3 \times 3$ or nested \texttt{C3k} bottleneck sub-blocks; on the small scale, this trims parameter count ($9.43\text{M}$ stock YOLO11s vs. $11.14\text{M}$ stock YOLOv8s) while adjusting intermediate P2/P3 output widths ($128 / 256$ channels after \texttt{C3k2} vs. $64 / 128$ in YOLOv8s).
+  \item \textbf{Spatial Pyramid Pooling Fast (\texttt{SPPF}):} Both backbones terminate their convolutional hierarchy with \texttt{SPPF} (layer 9, $512 \times 20 \times 20$). Given compressed features $\mathbf{Z} = \mathrm{Conv}_{1 \times 1}(\mathbf{X}) \in \mathbb{R}^{B \times 256 \times 20 \times 20}$, \texttt{SPPF} applies a $5 \times 5$ stride-1 max-pooling operator three times sequentially:
+  \begin{equation}
+  \mathbf{P}_1 = \mathrm{MaxPool}_{5 \times 5}(\mathbf{Z}), \qquad \mathbf{P}_2 = \mathrm{MaxPool}_{5 \times 5}(\mathbf{P}_1), \qquad \mathbf{P}_3 = \mathrm{MaxPool}_{5 \times 5}(\mathbf{P}_2),
+  \label{eq:sota_sppf}
+  \end{equation}
+  and fuses $\mathrm{Concat}[\mathbf{Z}, \mathbf{P}_1, \mathbf{P}_2, \mathbf{P}_3]$ through a $1 \times 1$ convolution. Because composing two and three $5 \times 5$ pools yields exact effective receptive fields of $9 \times 9$ and $13 \times 13$, \texttt{SPPF} captures multi-scale spatial context at $1/5/9/13$ grid scales with far fewer comparisons than parallel large-kernel pooling.
+  \item \textbf{Pyramid Squeeze Attention (\texttt{C2PSA}) at Layer 10:} YOLOv8s feeds \texttt{SPPF} directly into the PAN neck, whereas YOLO11s appends a \texttt{C2PSA} attention stage at layer 10. \texttt{C2PSA} splits the $512$-channel P5 tensor into two $256$-channel streams, applies multi-head self-attention plus a point-wise feed-forward block to one stream, and merges both streams via a $1 \times 1$ projection. This architectural distinction directly determines Stage 1 weight preservation when injecting \texttt{BiFormerBlockLite} (Chapter~\ref{chap:methodology}).
+  \item \textbf{Anchor-Free Decoupled Detection Head (\texttt{cv2} and \texttt{cv3}):} Both detectors separate box regression (\texttt{cv2}) from classification (\texttt{cv3}) at each scale $\{N3, N4, N5\}$. Branch \texttt{cv2} uses two $3 \times 3$ Conv-BN-SiLU layers and a $1 \times 1$ head emitting $4 \times \text{reg\_max} = 64$ discrete distance logits ($\text{reg\_max} = 16$). For \texttt{cv3}, YOLOv8s employs two dense $3 \times 3$ convolutions, whereas YOLO11s substitutes two depthwise-separable blocks ($3 \times 3$ depthwise convolution followed by $1 \times 1$ pointwise convolution) before the final $1 \times 1$ class projection ($5$ logits for GDUT-HWD). At inference, decoding the $64$ distribution logits into $4$ continuous box coordinates and concatenating the $5$ class scores yields the pre-NMS tensor of shape $B \times 9 \times 8,400$.
+\end{enumerate}
+
+\subsection{Structural Re-Parameterization (RepVGG / RepConv) and Memory-Access Analysis}
+
+Proposed by Ding et al.~\cite{ding2021repvgg}, structural re-parameterization decouples multi-branch training optimization from single-path deployment latency. During training, a \texttt{RepConv} block applies parallel convolutional branches to $\mathbf{X} \in \mathbb{R}^{B \times C_{\text{in}} \times H \times W}$ before a shared SiLU activation $\sigma(\cdot)$:
+\begin{equation}
+\mathbf{Y} = \sigma\!\left(\mathrm{BN}_3(\mathrm{Conv}_{3 \times 3}(\mathbf{X})) + \mathrm{BN}_1(\mathrm{Conv}_{1 \times 1}(\mathbf{X})) + \mathbb{I}_{[C_{\text{in}}=C_{\text{out}} \land s=1]} \cdot \mathrm{BN}_{\text{id}}(\mathbf{X})\right).
 \label{eq:sota_repconv_train}
 \end{equation}
-At inference, frozen Batch Normalization statistics $(\mu, \sigma^2, \gamma, \beta)$ fold linearly into each branch $b \in \{3, 1, \text{id}\}$:
+The multi-branch topology creates implicit gradient ensembles across spatial scales ($3 \times 3$ contextual filters plus $1 \times 1$ channel-mixing shortcuts) during backpropagation, while deployment collapses all branches into one $3 \times 3$ biased convolution via \nolinkurl{switch_to_deploy()}.
+
+\noindent\textbf{Proposition III.1 (Exact Algebraic Equivalence of Multi-Branch Re-Parameterization).} \textit{Let $\mathbf{X} \in \mathbb{R}^{B \times C_{\text{in}} \times H \times W}$ be any finite input feature map, and let each branch $b \in \{3, 1, \text{id}\}$ in Eq.~\eqref{eq:sota_repconv_train} hold frozen evaluation-mode Batch Normalization statistics $(\mu_b, \sigma_b^2, \gamma_b, \beta_b) \in \mathbb{R}^{C_{\text{out}}}$ with numerical stabilizer $\epsilon > 0$. Over exact real arithmetic, the multi-branch pre-activation sum equals a single biased $3 \times 3$ convolution with stride $s$ and zero-padding $p=1$:}
 \begin{equation}
 \mathbf{W}'_b = \frac{\gamma_b}{\sqrt{\sigma_b^2 + \epsilon}} \odot \mathbf{W}_b, \qquad \mathbf{b}'_b = \beta_b - \frac{\mu_b \gamma_b}{\sqrt{\sigma_b^2 + \epsilon}},
 \label{eq:sota_bn_fold}
 \end{equation}
-zero-padding $1 \times 1$ kernels to $3 \times 3$ and summing into a single biased $3 \times 3$ convolution via \nolinkurl{switch_to_deploy()}:
 \begin{equation}
-\mathbf{W}_{\text{eq}} = \mathbf{W}'_3 + \mathrm{Pad}_{1 \to 3}(\mathbf{W}'_1) + \mathbf{W}'_{\text{id}}, \qquad \mathbf{b}_{\text{eq}} = \mathbf{b}'_3 + \mathbf{b}'_1 + \mathbf{b}'_{\text{id}}.
+\mathbf{W}_{\text{eq}} = \mathbf{W}'_3 + \mathrm{Pad}_{1 \to 3}(\mathbf{W}'_1) + \mathbf{W}'_{\text{id}}, \qquad \mathbf{b}_{\text{eq}} = \mathbf{b}'_3 + \mathbf{b}'_1 + \mathbf{b}'_{\text{id}},
 \label{eq:sota_repconv_fuse}
 \end{equation}
-In \texttt{GDUT-HWD A6}, all six RepConv layers use stride $s = 2$ (no identity branch), collapsing the $3 \times 3$ and $1 \times 1$ paths into one $3 \times 3$ kernel with zero extra branch reads during deployment.
+\textit{such that $\mathrm{BN}_3(\mathbf{W}_3 \ast_s \mathbf{X}) + \mathrm{BN}_1(\mathbf{W}_1 \ast_s \mathbf{X}) + \mathbb{I}_{[C_{\text{in}}=C_{\text{out}} \land s=1]} \mathrm{BN}_{\text{id}}(\mathbf{X}) \equiv \mathbf{W}_{\text{eq}} \ast_s \mathbf{X} + \mathbf{b}_{\text{eq}}$.}
 
-\subsection{Spatial Coordinate Encoding (CoordConv) and BiFormer Attention}
+\noindent\textit{Proof.} First, in evaluation mode, Batch Normalization applies an affine map per output channel $c \in \{1, \dots, C_{\text{out}}\}$: $\mathrm{BN}_b(\mathbf{U})_c = \alpha_{b,c} \mathbf{U}_c + b'_{b,c}$, where $\alpha_{b,c} = \gamma_{b,c} / \sqrt{\sigma_{b,c}^2 + \epsilon}$ and $b'_{b,c} = \beta_{b,c} - \mu_{b,c} \alpha_{b,c}$. Because 2D convolution $\ast_s$ is linear in its filter weights, multiplying output channel $c$ by $\alpha_{b,c}$ distributes directly into the corresponding filter slice $\mathbf{W}'_{b,c} = \alpha_{b,c} \mathbf{W}_{b,c}$, giving $\mathrm{BN}_b(\mathbf{W}_b \ast_s \mathbf{X}) = \mathbf{W}'_b \ast_s \mathbf{X} + \mathbf{b}'_b$ (Eq.~\eqref{eq:sota_bn_fold}). Second, for the $1 \times 1$ branch with stride $s$ and padding $0$, define $\tilde{\mathbf{W}}_1 = \mathrm{Pad}_{1 \to 3}(\mathbf{W}'_1) \in \mathbb{R}^{C_{\text{out}} \times C_{\text{in}} \times 3 \times 3}$ by placing $\mathbf{W}'_1$ at center offset $(1, 1)$ and zeros at the eight surrounding positions $(\Delta u, \Delta v) \neq (0, 0)$. Evaluating $\tilde{\mathbf{W}}_1 \ast_s \mathbf{X}$ with spatial padding $p = 1$ aligns center $(1, 1)$ with input index $(s i, s j)$ for every output cell $(i, j)$, while every neighbor term is multiplied by zero; hence $\tilde{\mathbf{W}}_1 \ast_s \mathbf{X} \equiv \mathbf{W}'_1 \ast_s \mathbf{X}$ for any stride $s \ge 1$. Third, when $C_{\text{in}} = C_{\text{out}}$ and $s = 1$, the identity shortcut is an exact $3 \times 3$ convolution with Kronecker kernel $W_{\text{id}}[c, c', u, v] = \delta_{c, c'} \delta_{u, 1} \delta_{v, 1}$, folding by the same rule into $(\mathbf{W}'_{\text{id}}, \mathbf{b}'_{\text{id}})$ (and vanishing otherwise). Finally, additivity of convolutions sharing identical kernel size $3 \times 3$, stride $s$, and padding $p = 1$ yields Eq.~\eqref{eq:sota_repconv_fuse}.
 
-Standard 2D convolutions are translation-equivariant and cannot directly encode vertical perspective scale in fixed CCTV views~\cite{liu2018coordconv}. CoordConv concatenates normalized coordinate grids $\mathbf{X}_{\text{grid}}, \mathbf{Y}_{\text{grid}} \in [-1, 1]^{H \times W}$ at the stem (layer 0):
+\noindent\textbf{Stride-2 Parameter Accounting and Memory-Access Cost (MAC) Reduction:} In \texttt{GDUT-HWD A6}, all six \texttt{RepConv} layers (\texttt{layers 1, 3, 5, 7, 17, 20}) perform spatial downsampling at stride $s = 2$. Because spatial resolution halves across each block ($H \to H/2, W \to W/2$), no parameter-free identity shortcut is constructed (\texttt{rbr\_identity = None}), eliminating cross-stride aliasing. Every unfused stride-2 block stores $9 C_{\text{in}} C_{\text{out}} + 2 C_{\text{out}}$ parameters in \texttt{rbr\_dense} (bias-free $3 \times 3$ Conv + BN $\gamma, \beta$) plus $C_{\text{in}} C_{\text{out}} + 2 C_{\text{out}}$ parameters in \texttt{rbr\_1x1} (bias-free $1 \times 1$ Conv + BN $\gamma, \beta$). After \nolinkurl{switch_to_deploy()}, \texttt{rbr\_reparam} retains only $9 C_{\text{in}} C_{\text{out}} + C_{\text{out}}$ parameters (biased $3 \times 3$ Conv), yielding an exact per-block reduction of
+\begin{equation}
+\Delta P_{\text{Rep}}(C_{\text{in}}, C_{\text{out}}) = (10 C_{\text{in}} C_{\text{out}} + 4 C_{\text{out}}) - (9 C_{\text{in}} C_{\text{out}} + C_{\text{out}}) = C_{\text{out}}(C_{\text{in}} + 3).
+\label{eq:sota_repconv_params}
+\end{equation}
+Summing Eq.~\eqref{eq:sota_repconv_params} across the six verified channel widths of \texttt{GDUT-HWD A6 YOLO11s} gives $64(35) + 128(131) + 256(259) + 512(259) + 128(131) + 256(259) = 2,240 + 16,768 + 66,304 + 132,608 + 16,768 + 66,304 = \mathbf{300,992}$ removed parameters ($9,788,575 \to 9,487,583$), followed by an additional $-10,800$ standard Conv-BN parameters removed by \texttt{model.fuse()} ($9,476,783$ total). Beyond parameter savings, deployment fusion eliminates one redundant global VRAM read of $\mathbf{X}$, two separate BN sweeps, and one intermediate feature-map write/read for the $1 \times 1$ addition per layer, directly cutting Memory Access Cost (MAC) on bandwidth-limited edge GPUs. Under IEEE-754 FP32 arithmetic, rounding discrepancies remain bounded at $\text{max\_abs\_diff} = 7.93 \times 10^{-4}$ and $\text{mean\_abs\_diff} = 4.20 \times 10^{-6}$ with $0.000000$ mAP@50 drift across all 1,587 test images (Chapter~\ref{chap:results}).
+
+\subsection{Spatial Coordinate Encoding (CoordConv) and CCTV Perspective Priors}
+
+Standard 2D convolutions satisfy strict spatial translation equivariance: for any pixel shift operator $T_{\Delta}$, $\mathbf{W} \ast T_{\Delta}(\mathbf{X}) = T_{\Delta}(\mathbf{W} \ast \mathbf{X})$. While translation equivariance improves sample efficiency for general natural-image recognition, it prevents a purely local receptive field from encoding absolute vertical image location~\cite{liu2018coordconv}. On fixed elevated construction-site CCTV cameras, pinhole perspective projection links apparent target height in pixels ($h_{\text{px}} \approx f \cdot H_{\text{phys}} / Z$) systematically to vertical image coordinate $u$: distant workers walking near the top of the frame project to small head boxes ($< 32 \times 32$ pixels, clustered in the $w, h < 0.10$ region of Figure~\ref{fig:ch4_labels_geom}), whereas foreground workers near the lower frame occupy larger spatial footprints.
+
+\texttt{CoordConv} breaks translation equivariance explicitly at the input stem (layer 0) by synthesizing two deterministic linear coordinate planes over $[-1, 1]$ for an input image of height $H$ and width $W$:
+\begin{equation}
+\mathbf{X}_{\text{grid}}[u, v] = -1 + \frac{2v}{W - 1}, \qquad \mathbf{Y}_{\text{grid}}[u, v] = -1 + \frac{2u}{H - 1},
+\label{eq:sota_coord_grid}
+\end{equation}
+for $u \in \{0, \dots, H-1\}$ and $v \in \{0, \dots, W-1\}$, broadcasted across batch dimension $B$ and concatenated along the channel axis:
 \begin{equation}
 \tilde{\mathbf{X}} = \mathrm{Concat}\!\left([\mathbf{X}_{\text{RGB}}, \, \mathbf{X}_{\text{grid}}, \, \mathbf{Y}_{\text{grid}}], \, \text{dim}=1\right) \in \mathbb{R}^{B \times 5 \times H \times W}.
 \label{eq:sota_coordconv}
 \end{equation}
-Restricting CoordConv to layer 0 with zero-initialized coordinate weights preserves Stage 1 behavior at epoch 0 while avoiding overfitting to specific camera poses.
+In our deployment module (\nolinkurl{custom_ablation_modules.py}), coordinate grid generation and the stem convolution execute inside an explicit FP32 guard (\texttt{autocast(enabled=False)}) to prevent FP16 rounding loss across the $640$-step linear ramp before casting back to the active tensor dtype. Restricting \texttt{CoordConv} exclusively to layer 0 adds only $2 \times 32 \times 3 \times 3 = 576$ learnable weights (expanding the stem from $928$ to $1,504$ parameters) and avoids overfitting deep semantic layers to fixed site backgrounds when cameras are relocated.
 
-To avoid quadratic $\mathcal{O}((HW)^2)$ global attention cost, \textbf{BiFormer}~\cite{zhu2023biformer} partitions the feature map into $r \times r$ regions, computes region-averaged affinity $\mathbf{A}^r = \mathbf{Q}^r (\mathbf{K}^r)^\top / \sqrt{C}$, routes only the top-$k$ regions $\mathbf{I}^r = \mathrm{topK}(\mathbf{A}^r, k)$, and applies fine-grained token attention over gathered key-value tokens:
+\subsection{Bi-Level Routing Attention (BiFormerBlockLite): Tensor Flow and Complexity}
+\label{sec:sota_biformer}
+
+Standard global Multi-Head Self-Attention (MHSA) computes dense pairwise dot products across all $N = HW$ spatial tokens at $\mathcal{O}(N^2 C)$ complexity. To preserve long-range contextual reasoning (linking a tiny occluded head to surrounding torso clothing, scaffolding, or adjacent helmeted workers) while constraining attention compute, \textbf{BiFormer}~\cite{zhu2023biformer} introduces two-stage Bi-Level Routing Attention (BRA). Our lightweight ablation block, \texttt{BiFormerBlockLite} (\nolinkurl{custom_ablation_modules.py}), executes five exact operations on the P5 feature tensor $\mathbf{X} \in \mathbb{R}^{B \times C \times H \times W}$ ($C = 512, H = W = 20$):
+\begin{enumerate}[leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Asymmetric Zero-Padding and Region Partition:} With region size $r = 8$, the module computes $p_h = (r - H \bmod r) \bmod r = 4$ and $p_w = (r - W \bmod r) \bmod r = 4$ and applies constant zero-padding on the right and bottom borders (\texttt{F.pad(x, (0, 4, 0, 4))}, no reflect padding and no attention mask), forming $\mathbf{X}_{\text{pad}} \in \mathbb{R}^{B \times 512 \times 24 \times 24}$. The padded grid splits into $S \times S = 3 \times 3$ non-overlapping regions ($R = S^2 = 9$), each holding $T = r^2 = 64$ tokens ($N_p = R T = 576$).
+  \item \textbf{Linear Projection and Coarse Region Affinity:} A bias-free $1 \times 1$ convolution projects $\mathbf{X}_{\text{pad}}$ into $\mathbf{Q}, \mathbf{K}, \mathbf{V} \in \mathbb{R}^{B \times R \times T \times C}$ ($512 \times 1,536 = 786,432$ weights). Averaging tokens inside each region produces region descriptors $\mathbf{Q}^r, \mathbf{K}^r \in \mathbb{R}^{B \times R \times C}$, whose scaled dot-product affinity matrix selects the top-$k$ semantically closest regions ($k = 4$):
+  \begin{equation}
+  \mathbf{A}^r = \frac{\mathbf{Q}^r (\mathbf{K}^r)^\top}{\sqrt{C}} \in \mathbb{R}^{B \times 9 \times 9}, \qquad \mathbf{I}^r = \mathrm{topK}(\mathbf{A}^r, k) \in \mathbb{Z}^{B \times 9 \times 4}.
+  \label{eq:sota_biformer_route}
+  \end{equation}
+  Because the right/bottom 4-pixel padding is unmasked zero-padding, five of the nine regions include zero-valued border cells (reaching $48 / 64 = 75\%$ zeros in the bottom-right corner region), slightly attenuating boundary region means prior to top-$k$ selection.
+  \item \textbf{Vectorized Key-Value Gathering:} For each of the $R = 9$ query regions, the block gathers $k T = 4 \times 64 = 256$ key and value tokens from the routed regions via vectorized \texttt{torch.gather} (replacing the training-time Python region loop with $0.0$ numerical drift), yielding $\mathbf{K}(\mathbf{I}^r), \mathbf{V}(\mathbf{I}^r) \in \mathbb{R}^{B \times 9 \times 256 \times 512}$.
+  \item \textbf{Multi-Head Token Attention:} Splitting channels across $h = 4$ heads ($d_k = C / h = 128$), scaled dot-product attention operates per query region inside an FP32 autocast guard with pre-softmax logit clamping to $[-50, 50]$ for numerical stability:
+  \begin{equation}
+  \mathrm{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \mathrm{softmax}\!\left(\frac{\mathbf{Q}\,\mathbf{K}(\mathbf{I}^r)^\top}{\sqrt{d_k}}\right)\mathbf{V}(\mathbf{I}^r).
+  \label{eq:sota_biformer}
+  \end{equation}
+  \item \textbf{Crop, Linear Projection, and Residual BatchNorm:} The attended regions reshape back to $24 \times 24$, crop strictly to the original $20 \times 20$ support ($\mathbf{Y} = \mathbf{Y}_{\text{pad}}[:, :, :20, :20]$), pass through a bias-free $1 \times 1$ output projection ($512 \times 512 = 262,144$ weights) and \texttt{BatchNorm2d} ($1,024$ parameters; total block size $1,049,600$ parameters), and add residually to the input:
+  \begin{equation}
+  \mathbf{O} = \mathbf{X} + \mathrm{BN}_{\text{norm}}\!\left(\mathrm{Conv}_{1 \times 1}^{\text{proj}}(\mathbf{Y})\right).
+  \label{eq:sota_biformer_res}
+  \end{equation}
+\end{enumerate}
+
+\noindent\textbf{Computational Complexity and P4 Removal Rationale:} Accounting for both attention dot products and the $1 \times 1$ QKV/output projections ($4 N_p C^2$ multiply-accumulates), dense global attention on $N_p = S^2 r^2$ tokens requires $\mathcal{O}(N_p^2 C + N_p C^2)$ operations, whereas \texttt{BiFormerBlockLite} requires
 \begin{equation}
-\mathrm{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \mathrm{softmax}\!\left(\frac{\mathbf{Q}\,\mathbf{K}(\mathbf{I}^r)^\top}{\sqrt{d_k}}\right)\mathbf{V}(\mathbf{I}^r).
-\label{eq:sota_biformer}
+\mathcal{O}\!\left(\underbrace{S^4 C}_{\text{region routing}} + \underbrace{S^2 k r^4 C}_{\text{routed token attention}} + \underbrace{S^2 r^2 C^2}_{\text{QKV + proj}}\right).
+\label{eq:sota_biformer_complexity}
 \end{equation}
-Placed exclusively at P5 ($20 \times 20$, padded to $24 \times 24$ for $3 \times 3 = 9$ regions with $r=8, k=4, h=4, C=512$), each query region attends to $4 \times 64 = 256$ gathered tokens.
+On padded P5 ($S = 3, r = 8, k = 4, N_p = 576$), token-pair interactions drop from $N_p^2 = 331,776$ to $R T (k T) = 9 \times 64 \times 256 = 147,456$, an exact reduction factor of $k / R = 4 / 9 = 44.4\%$ ($2.25 \times$ fewer attention pairs), with only $R^2 = 81$ coarse region products. At $C = 512$, the $1 \times 1$ projections ($4 \times 576 \times 512^2 \approx 604\text{M}$ MACs) exceed the attention products ($2 \times 147,456 \times 512 \approx 151\text{M}$ MACs). Placing a second block at P4 ($40 \times 40$, $S = 5, R = 25, N_p = 1,600$) multiplies both projection pixels and routed token pairs ($409,600$ pairs) by $2.78 \times$, explaining why dual P4/P5 attention pushed \textbf{Proposed V1} T4 FP16 latency from $13.55\text{ ms}$ to $16.43\text{ ms}$ (Table~\ref{tab:ch6_v1_shwd_hhw}) and motivating our single-P5 design in \textbf{Proposed V2}.
 
-\subsection{TAL Assignment, Distribution Focal Loss, and Focal-EIoU}
+\subsection{Task-Aligned Assignment, DFL, and Gradient Dynamics of Focal-EIoU}
 
-Ultralytics training pairs anchor points with ground truth via \textbf{TAL}~\cite{feng2021tood} ($t = s^{\alpha} u^{\beta}$, $\alpha=0.5, \beta=6.0, \text{top-}k=10$), trains classification via \texttt{BCEWithLogitsLoss}, and regresses discrete side-distance distributions ($\text{reg\_max}=16$) with \textbf{DFL}~\cite{li2020generalized}:
+Ultralytics anchor-free training resolves classification--localization misalignment through \textbf{Task-Aligned Learning (TAL)}~\cite{feng2021tood}. For each candidate anchor point inside a ground-truth box, TAL computes a joint alignment metric combining predicted class probability $s$ and predicted-to-target overlap $u = \mathrm{IoU}$:
 \begin{equation}
-\mathcal{L}_{\text{DFL}}(S_i, S_{i+1}) = -\left((y_{i+1} - y)\log(S_i) + (y - y_i)\log(S_{i+1})\right).
+t = s^{\alpha} \, u^{\beta}, \qquad \alpha = 0.5, \quad \beta = 6.0,
+\label{eq:sota_tal}
+\end{equation}
+retaining the top-$k = 10$ anchors per target and normalizing soft classification targets by $\hat{t}_i = t_i \cdot \max_j(u_j) / \max_j(t_j)$ so that well-localized boxes receive the strongest supervision. Classification logits train via \texttt{BCEWithLogitsLoss}, while continuous edge distances $(l, t, r, b)$ are decoded as expectations over $\text{reg\_max} = 16$ discrete bins ($i \in \{0, \dots, 15\}$) trained with \textbf{Distribution Focal Loss (DFL)}~\cite{li2020generalized}:
+\begin{equation}
+\hat{y} = \sum_{i=0}^{15} i \cdot \mathrm{softmax}(z_i), \qquad \mathcal{L}_{\text{DFL}}(S_i, S_{i+1}) = -\left((y_{i+1} - y)\log(S_i) + (y - y_i)\log(S_{i+1})\right),
 \label{eq:sota_dfl}
 \end{equation}
-Stock YOLO uses CIoU~\cite{zheng2020distance}, whose aspect-ratio term vanishes under proportional scaling $(w,h) \to (cw,ch)$. \textbf{Focal-EIoU}~\cite{zhang2022focal} decouples center, width, and height errors and weights them by $\mathrm{IoU}^{\gamma}$ ($\gamma=0.5$ in A4/A6):
+where $y_i \le y \le y_{i+1}$ are the two integer bins bracketing ground-truth distance $y$ and $S_i = \mathrm{softmax}(z_i)$. Modeling edge locations as discrete probability distributions lets the head express boundary uncertainty under motion blur or rebar occlusion.
+
+\noindent\textbf{Analytical Gradient Comparison: CIoU vs. Attached Focal-EIoU.} Stock YOLO optimizes box regression using Complete IoU (CIoU)~\cite{zheng2020distance}:
 \begin{equation}
-\mathcal{L}_{\text{EIoU}} = 1 - \mathrm{IoU} + \frac{\rho^2(\mathbf{b}, \mathbf{b}^{gt})}{(w^c)^2 + (h^c)^2} + \frac{(w - w^{gt})^2}{(w^c)^2} + \frac{(h - h^{gt})^2}{(h^c)^2}, \qquad \mathcal{L}_{\text{Focal-EIoU}} = \mathrm{IoU}^{\gamma} \cdot \mathcal{L}_{\text{EIoU}},
+\mathcal{L}_{\text{CIoU}} = 1 - \mathrm{IoU} + \frac{\rho^2(\mathbf{b}, \mathbf{b}^{gt})}{c^2} + \alpha_{\text{ciou}} v, \qquad v = \frac{4}{\pi^2}\left(\arctan\!\left(\frac{w^{gt}}{h^{gt}}\right) - \arctan\!\left(\frac{w}{h}\right)\right)^2.
+\label{eq:sota_ciou}
+\end{equation}
+Differentiating the aspect-ratio penalty $v$ with respect to predicted width $w$ and height $h$ exposes two structural limitations:
+\begin{equation}
+\frac{\partial v}{\partial w} = \frac{8}{\pi^2}\left(\arctan\!\left(\frac{w^{gt}}{h^{gt}}\right) - \arctan\!\left(\frac{w}{h}\right)\right) \cdot \frac{-h}{w^2 + h^2}, \qquad \frac{\partial v}{\partial h} = -\frac{w}{h}\frac{\partial v}{\partial w}.
+\label{eq:sota_ciou_grad}
+\end{equation}
+First, whenever the predicted box shares the ground-truth aspect ratio ($w / h = w^{gt} / h^{gt}$) under uniform scaling $(w, h) = \lambda (w^{gt}, h^{gt})$, $v = 0$ and the shape gradient vanishes entirely. Second, $\partial v / \partial w$ and $\partial v / \partial h$ always carry opposite signs, preventing simultaneous expansion or contraction of width and height. \textbf{Focal-EIoU}~\cite{zhang2022focal} replaces $v$ with decoupled width and height penalties normalized by the smallest enclosing box $(w^c, h^c)$ and multiplies by $\mathrm{IoU}^{\gamma}$ ($\gamma = 0.5$ in A4 and A6):
+\begin{equation}
+\mathcal{L}_{\text{EIoU}} = 1 - \mathrm{IoU} + \frac{\rho^2(\mathbf{b}, \mathbf{b}^{gt})}{(w^c)^2 + (h^c)^2} + \frac{(w - w^{gt})^2}{(w^c)^2} + \frac{(h - h^{gt})^2}{(h^c)^2}, \qquad \mathcal{L}_{\text{Focal-EIoU}} = \mathrm{IoU}^{\gamma} \cdot \mathcal{L}_{\text{EIoU}}.
 \label{eq:sota_focal_eiou}
 \end{equation}
-where $(w^c, h^c)$ is the smallest enclosing box. Keeping $\mathrm{IoU}^{0.5}$ attached to autograd down-weights low-IoU regressions while sharpening high-IoU boxes, an effect audited directly in Chapter~\ref{chap:results}.
+In our Kaggle implementation (\nolinkurl{custom_ablation_modules.py}, \texttt{focal\_eiou\_loss}), the scalar factor $\mathrm{IoU}^{\gamma}$ remains attached to PyTorch autograd rather than detached. Applying the product rule yields
+\begin{equation}
+\nabla_{\mathbf{b}} \mathcal{L}_{\text{Focal-EIoU}} = \mathrm{IoU}^{\gamma}\,\nabla_{\mathbf{b}}\mathcal{L}_{\text{EIoU}} + \gamma\,\mathrm{IoU}^{\gamma - 1}\,\mathcal{L}_{\text{EIoU}}\,\nabla_{\mathbf{b}}\mathrm{IoU}.
+\label{eq:sota_focal_grad}
+\end{equation}
+Writing $\mathcal{L}_{\text{EIoU}} = (1 - u) + R_{\text{box}}$ with $u = \mathrm{IoU} \in (0, 1]$ and non-negative geometric penalty $R_{\text{box}} \ge 0$, the partial derivative along the IoU axis is
+\begin{equation}
+\frac{\partial \mathcal{L}_{\text{Focal-EIoU}}}{\partial u} = u^{\gamma - 1}\left[\gamma(1 + R_{\text{box}}) - (1 + \gamma) u\right].
+\label{eq:sota_focal_sign}
+\end{equation}
+For $\gamma = 0.5$, Eq.~\eqref{eq:sota_focal_sign} becomes strictly positive whenever $u < (1 + R_{\text{box}}) / 3$ (at minimum $u < 1/3$ even when $R_{\text{box}} = 0$). Consequently, on small low-IoU targets such as distant bare heads ($< 32 \times 32$ px, where a 4-pixel localization shift drops IoU below $0.33$), attaching $\mathrm{IoU}^{0.5}$ not only attenuates the EIoU gradient magnitude by $u^{0.5}$, it also introduces a positive opposing gradient component $+\gamma u^{\gamma - 1}\mathcal{L}_{\text{EIoU}}\nabla_{\mathbf{b}}u$ that counteracts overlap expansion unless dominated by the center and side penalties in $R_{\text{box}}$. This analytical trade-off directly explains both the significant tiny-\texttt{person} drop under \texttt{SHWD\_V1 A4} ($p = 0.0144$) and the \texttt{GDUT} \texttt{A4}/\texttt{A6} recall gap on class \texttt{none} audited in Chapter~\ref{chap:results}.
 
-\subsection{Reproduced State-of-the-Art Baselines: B1 and B2}
+\subsection{Theoretical Anatomy of Reproduced SOTA Baselines: B1 and B2}
 
-Two peer-reviewed helmet detectors were reproduced on the identical \texttt{ce2a883e} five-class GDUT-HWD splits and 48 matched Stage 2 hyperparameters (Figure~\ref{fig:ch3_baselines_arch}):
-\begin{enumerate}[leftmargin=1.8em, itemsep=1.5pt]
-  \item \textbf{Baseline 1 (B1: YOLO11n-DCRCF -- Zhao et al., 2025~\cite{zhao2025yolodcrcf}):} Trained from scratch (300 SGD epochs) on two-class SHWD~\cite{shwd_dataset} ($92.70\%$ / $60.60\%$ mAP), B1 adds \texttt{ModulatedDCNv2}~\cite{zhu2019deformable} at \texttt{model.6, 8} and replaces PAN fusion with four \textbf{Selective Boundary Aggregation (SBA)} blocks (\texttt{model.11, 13, 15, 17}). On GDUT-HWD, B1 has \textbf{6,802,005} training (\textbf{6,796,045} fused) parameters, transferring only \textbf{26.22\%} (1,783,391) from Stage 1 with 78 fresh tensors.
-  \item \textbf{Baseline 2 (B2: YOLOv8s-DWR-ASPP-NWD -- Song et al., 2024~\cite{song2024improved}):} Reporting $92.00\%$ / $62.20\%$ mAP on expanded two-class SHWD~\cite{shwd_dataset}, B2 wraps C2f (\texttt{model.2, 4, 6}) with \textbf{DWR} (rates 1/3/5), replaces SPPF (\texttt{model.9}) with \textbf{ASPP} (6/12/18 + GAP), and blends CIoU with \textbf{NWD}~\cite{wang2021nwd}:
+Two peer-reviewed helmet detectors were reproduced from their published descriptions (\nolinkurl{baseline_modules.py}, \nolinkurl{baseline_model.py}) on the identical \texttt{ce2a883e} five-class GDUT-HWD splits and 48 matched Stage 2 hyperparameters (Figure~\ref{fig:ch3_baselines_arch}):
+\begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
+  \item \textbf{Baseline 1 (B1: YOLO11n-DCRCF -- Zhao et al., 2025~\cite{zhao2025yolodcrcf}):} Originally trained from scratch (300 SGD epochs) on two-class SHWD~\cite{shwd_dataset} ($92.70\%$ / $60.60\%$ mAP), B1 replaces backbone \texttt{C3k2} stages at \texttt{model.6} (P4) and \texttt{model.8} (P5) with \texttt{ModulatedDCNv2}~\cite{zhu2019deformable}. For each $3 \times 3$ sampling grid offset $p_k \in \{-1, 0, 1\}^2$ ($K = 9$), a zero-initialized side convolution predicts $27$ channels ($18$ spatial offsets $\Delta p_k \in \mathbb{R}^2$ plus $9$ sigmoid modulation scalars $\Delta m_k = \sigma(\tilde{m}_k) \in (0, 1)$), executed in FP32 to prevent deformable interpolation overflow:
+  \begin{equation}
+  \mathbf{y}(p_0) = \sum_{k=1}^{9} \mathbf{w}_k \cdot \mathbf{x}(p_0 + p_k + \Delta p_k) \cdot \Delta m_k.
+  \label{eq:sota_dcnv2}
+  \end{equation}
+  In the neck, B1 replaces standard PAN concatenation with four \textbf{Selective Boundary Aggregation (SBA)} blocks (\texttt{model.11, 13, 15, 17}), each built from two symmetric \textbf{Recalibration Attention Units (RAU)} using $3 \times 3$ sigmoid gates $\mathbf{g}_a = \sigma(\mathrm{Conv}_{3 \times 3}(\mathbf{a}))$ and $\mathbf{g}_b = \sigma(\mathrm{Conv}_{3 \times 3}(\mathbf{b}))$:
+  \begin{align}
+  \mathrm{RAU}(\mathbf{a}, \mathbf{b}) &= \mathbf{a} \odot \mathbf{g}_a + (1 - \mathbf{g}_a) \odot \mathbf{b} \odot \mathbf{g}_b, \label{eq:sota_rau} \\
+  \mathrm{SBA}(\mathbf{F}_1, \mathbf{F}_2) &= \mathrm{Conv}_{1 \times 1}\!\left(\mathrm{Concat}\!\left[\mathrm{RAU}_{ab}(\tilde{\mathbf{a}}, \mathbf{b}), \; \mathrm{RAU}_{ba}(\mathbf{b}, \tilde{\mathbf{a}})\right]\right), \label{eq:sota_sba}
+  \end{align}
+  where $\tilde{\mathbf{a}}$ bilinearly resizes $1 \times 1$-projected $\mathbf{F}_1$ onto the spatial grid of $1 \times 1$-projected $\mathbf{F}_2$. Replacing standard PAN fusion collapses the 24-layer YOLO11n graph into 20 layers (\texttt{Detect} at index 19) and resizes all four neck \texttt{C3k2.cv1} projections. Consequently, on GDUT-HWD, B1 holds \textbf{6,802,005} training (\textbf{6,796,045} fused) parameters but transfers only \textbf{26.22\%} (1,783,391) from Stage 1 with 78 freshly initialized tensors.
+  \item \textbf{Baseline 2 (B2: YOLOv8s-DWR-ASPP-NWD -- Song et al., 2024~\cite{song2024improved}):} Originally reporting $92.00\%$ / $62.20\%$ mAP on expanded two-class SHWD~\cite{shwd_dataset}, B2 wraps backbone \texttt{C2f} stages (\texttt{model.2, 4, 6}) with \textbf{Dilation-Wise Residual (DWR)} modules and replaces \texttt{SPPF} (\texttt{model.9}) with \textbf{ASPP}. Given $2c$ input channels, \texttt{DWR} applies a $3 \times 3$ \texttt{ConvBNReLU} expanding $2c \to 3c$, splits the map into three $c$-channel groups processed by depthwise $3 \times 3$ convolutions at dilation rates $d \in \{1, 3, 5\}$ (output widths $2c, c, c$, concatenated to $4c$), normalizes via BN, and adds a $1 \times 1$ residual projection back to $2c$. \texttt{ASPP} concatenates five $256$-channel branches ($1 \times 1$, dilated $3 \times 3$ at rates $6, 12, 18$, and bilinearly upsampled global average pooling) into $1,280$ channels projected to $512$. To stabilize regression on small helmets, B2 models predicted and target boxes as 2D Gaussian distributions $\mathcal{N}_p(\boldsymbol{\mu}_p, \boldsymbol{\Sigma}_p)$ and $\mathcal{N}_g(\boldsymbol{\mu}_g, \boldsymbol{\Sigma}_g)$ with $\boldsymbol{\mu} = [cx, cy]^\top$ and $\boldsymbol{\Sigma} = \mathrm{diag}((w/2)^2, (h/2)^2)$, yielding the closed-form squared 2-Wasserstein distance in input-image pixels:
+  \begin{equation}
+  W_2^2(\mathcal{N}_p, \mathcal{N}_g) = \Vert [cx_p, cy_p, w_p / 2, h_p / 2]^\top - [cx_g, cy_g, w_g / 2, h_g / 2]^\top \Vert_2^2,
+  \label{eq:sota_w2}
+  \end{equation}
+  blended equally with CIoU using normalization constant $C = 12.8\text{ px}$ (\texttt{CIoUNWDBboxLoss}):
   \begin{equation}
   \mathcal{L}_{\text{CIoU-NWD}} = 0.5 \cdot \mathcal{L}_{\text{CIoU}} + 0.5 \cdot \left(1 - \exp\!\left(-\frac{\sqrt{W_2^2(\mathcal{N}_p, \mathcal{N}_g)}}{C}\right)\right), \qquad C = 12.8\text{ px}.
   \label{eq:sota_nwd}
   \end{equation}
-  On \texttt{ce2a883e} GDUT-HWD, B2 holds \textbf{16,284,863} training (\textbf{16,275,615} fused) parameters, transferring \textbf{65.17\%} (10,612,223 across 349 tensors) from Stage 1.
+  While $W_2$ maintains smooth non-zero gradients even when tiny predicted and target boxes do not overlap ($\mathrm{IoU} = 0$), the dense \texttt{DWR} + \texttt{ASPP} modules expand B2 to \textbf{16,284,863} training (\textbf{16,275,615} fused) parameters with \textbf{65.17\%} Stage 1 transfer (10,612,223 across 349 tensors), increasing T4 latency to $22.392\text{ ms}$ while trailing V2 A6 on five-class GDUT-HWD.
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -134,6 +234,8 @@ YOLOv8-CGS / RFAConv (2025--2026~\cite{wu2025advancing,wang2026yolov11ncoalmine}
 \end{tabular}
 }
 \end{table}
+
+\FloatBarrier
 
 \section{Gaps in the Literature/Technology}
 

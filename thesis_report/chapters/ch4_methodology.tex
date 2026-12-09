@@ -215,7 +215,7 @@ Software Stack & PyTorch \texttt{2.11.0+cu130}, Ultralytics \texttt{8.4.115} & A
 
 \subsection{Finalized Overall Architecture (GDUT A6 YOLO11s vs. YOLOv8s)}
 
-Figure~\ref{fig:ch4_overall_arch} shows the exact runtime graph of GDUT A6 YOLO11s verified by \nolinkurl{architecture_rank_0.json}. For a $B \times 3 \times 640 \times 640$ input: (1) \textbf{CoordConv (layer 0)} appends $(X,Y) \in [-1,1]$ into 5 channels and downsamples to $32 \times 320^2$; (2) \textbf{Backbone (layers 1--10)} applies four stride-2 RepConv $\to$ C3k2 stages (\texttt{P2} $128\times 160^2$, \texttt{P3} $256\times 80^2$, \texttt{P4} $256\times 40^2$, \texttt{P5} $512\times 20^2$) followed by SPPF and BiFormerBlockLite at layer 10 (replacing C2PSA); (3) \textbf{PAN Neck (layers 11--22)} fuses multi-scale features via two bottom-up stride-2 RepConv blocks (\texttt{layers 17, 20}; Table~\ref{tab:ch4_pan_edges}); (4) \textbf{Decoupled Head (layer 23)} evaluates 8,400 anchor points across \texttt{N3/N4/N5}, emitting pre-NMS $B \times 9 \times 8400$ tensors (5 class logits + 4 DFL-decoded box coordinates), followed externally by NMS (upgraded to \textbf{Class-Agnostic NMS}, \texttt{agnostic\_nms=True}, IoU $0.45$, in \textbf{AEGIS-CCTV Edge VMS v3.0}); and (5) \textbf{Training Supervision} combines \texttt{TAL}, \texttt{BCEWithLogitsLoss}, \texttt{DFL}, and Focal-EIoU ($\gamma = 0.5$):
+Figure~\ref{fig:ch4_overall_arch} shows the exact runtime graph of GDUT A6 YOLO11s verified by \nolinkurl{architecture_rank_0.json}, and Table~\ref{tab:ch4_layer_topology} enumerates all 24 sequential layers (\texttt{Layer 0}--\texttt{Layer 23}) with verified input routing, spatial strides, output tensor dimensions, and pre- vs. post-reparameterization parameter counts extracted directly from canonical \texttt{best.pt} and deployed \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt}. For a $B \times 3 \times 640 \times 640$ input: (1) \textbf{CoordConv (layer 0)} appends $(X,Y) \in [-1,1]$ into 5 channels and downsamples to $32 \times 320^2$ ($1,504$ parameters); (2) \textbf{Backbone (layers 1--10)} applies four stride-2 RepConv $\to$ C3k2 stages (\texttt{P2} $128 \times 160^2$, \texttt{P3} $256 \times 80^2$, \texttt{P4} $256 \times 40^2$, \texttt{P5} $512 \times 20^2$) followed by SPPF and BiFormerBlockLite at layer 10 (replacing C2PSA, $1,049,600$ parameters); (3) \textbf{PAN Neck (layers 11--22)} fuses multi-scale features via two bottom-up stride-2 RepConv blocks (\texttt{layers 17, 20}; Table~\ref{tab:ch4_pan_edges}); (4) \textbf{Decoupled Head (layer 23)} evaluates 8,400 anchor points across \texttt{N3/N4/N5}, emitting pre-NMS $B \times 9 \times 8,400$ tensors (5 class logits + 4 DFL-decoded box coordinates), followed externally by NMS (upgraded to \textbf{Class-Agnostic NMS}, \texttt{agnostic\_nms=True}, IoU $0.45$, in \textbf{AEGIS-CCTV Edge VMS v3.0}); and (5) \textbf{Training Supervision} combines \texttt{TAL}, \texttt{BCEWithLogitsLoss}, \texttt{DFL}, and Focal-EIoU ($\gamma = 0.5$):
 \begin{equation}
 \mathcal{L} = 0.5 \, \mathcal{L}_{\text{BCE}} + 7.5 \, \mathcal{L}_{\text{Focal-EIoU}} + 1.5 \, \mathcal{L}_{\text{DFL}}.
 \label{eq:ch4_total_loss}
@@ -228,6 +228,55 @@ Table~\ref{tab:ch4_y11_vs_v8} contrasts YOLO11s A6 with YOLOv8s A6, where YOLOv8
 \caption[Finalized Overall Architecture of GDUT A6 YOLO11s Schematic]{Finalized overall architecture of GDUT A6 YOLO11s (\nolinkurl{GDUT_A6_YOLO11s_Overall_Simplified.pdf}): CoordConv stem (layer 0), four backbone stride-2 RepConv stages (1, 3, 5, 7), BiFormerBlockLite at P5 (layer 10), PAN neck with two bottom-up RepConv blocks (\texttt{17, 20}), five-class decoupled head (\texttt{23}), and training-only supervision.}
 \label{fig:ch4_overall_arch}
 \end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 24-Layer Tensor Flow and Parameter Accounting of GDUT A6 YOLO11s (640 $\times$ 640 Input).}
+\label{tab:ch4_layer_topology}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{|c|l|c|c|l|r|r|l|}
+\hline
+\rowcolor{slatehdr}
+\textbf{Idx} & \textbf{Module Type} & \textbf{From} & \textbf{Stride} & \textbf{Output ($C \times H \times W$)} & \textbf{Train Params} & \textbf{Deploy Params} & \textbf{Architectural Role} \\
+\hline
+\rowcolor{tblhl}
+\texttt{0} & \textbf{CoordConv} ($3{+}2 \to 32$) & $-1$ & 2 & $32 \times 320 \times 320$ & 1,504 & 1,504 & Perspective-aware P1 stem \\ \hline
+\rowcolor{tblhl}
+\texttt{1} & \textbf{RepConv} ($32 \to 64$) & $-1$ & 2 & $64 \times 160 \times 160$ & 20,736 & 18,496 & Stride-2 downsample ($-2,240$) \\ \hline
+\texttt{2} & \texttt{C3k2} & $-1$ & 1 & $128 \times 160 \times 160$ & 26,080 & 26,080 & Backbone P2 extraction \\ \hline
+\rowcolor{tblhl}
+\texttt{3} & \textbf{RepConv} ($128 \to 128$) & $-1$ & 2 & $128 \times 80 \times 80$ & 164,352 & 147,584 & Stride-2 downsample ($-16,768$) \\ \hline
+\texttt{4} & \texttt{C3k2} & $-1$ & 1 & $256 \times 80 \times 80$ & 103,360 & 103,360 & Backbone P3 tap (to layer 15) \\ \hline
+\rowcolor{tblhl}
+\texttt{5} & \textbf{RepConv} ($256 \to 256$) & $-1$ & 2 & $256 \times 40 \times 40$ & 656,384 & 590,080 & Stride-2 downsample ($-66,304$) \\ \hline
+\texttt{6} & \texttt{C3k2} & $-1$ & 1 & $256 \times 40 \times 40$ & 346,112 & 346,112 & Backbone P4 tap (to layer 12) \\ \hline
+\rowcolor{tblhl}
+\texttt{7} & \textbf{RepConv} ($256 \to 512$) & $-1$ & 2 & $512 \times 20 \times 20$ & 1,312,768 & 1,180,160 & Stride-2 downsample ($-132,608$) \\ \hline
+\texttt{8} & \texttt{C3k2} & $-1$ & 1 & $512 \times 20 \times 20$ & 1,380,352 & 1,380,352 & Deep P5 semantic features \\ \hline
+\texttt{9} & \texttt{SPPF} ($k=5$, $3\times$) & $-1$ & 1 & $512 \times 20 \times 20$ & 656,896 & 656,896 & Multi-scale pooling (1/5/9/13) \\ \hline
+\rowcolor{tblhl}
+\texttt{10} & \textbf{BiFormerBlockLite} & $-1$ & 1 & $512 \times 20 \times 20$ & 1,049,600 & 1,049,600 & P5 routed attn (repl. C2PSA) \\ \hline
+\texttt{11} & \texttt{Upsample} ($\times 2$) & $-1$ & 0.5 & $512 \times 40 \times 40$ & 0 & 0 & Top-down P5 $\to$ P4 scale \\ \hline
+\texttt{12} & \texttt{Concat} & $[-1, 6]$ & 1 & $768 \times 40 \times 40$ & 0 & 0 & Fuse P5 + backbone P4 \\ \hline
+\texttt{13} & \texttt{C3k2} & $-1$ & 1 & $256 \times 40 \times 40$ & 443,776 & 443,776 & Top-down P4 fusion \\ \hline
+\texttt{14} & \texttt{Upsample} ($\times 2$) & $-1$ & 0.5 & $256 \times 80 \times 80$ & 0 & 0 & Top-down P4 $\to$ P3 scale \\ \hline
+\texttt{15} & \texttt{Concat} & $[-1, 4]$ & 1 & $512 \times 80 \times 80$ & 0 & 0 & Fuse top-down + backbone P3 \\ \hline
+\texttt{16} & \texttt{C3k2} & $-1$ & 1 & $128 \times 80 \times 80$ & 127,680 & 127,680 & Neck output N3 (small heads) \\ \hline
+\rowcolor{tblhl}
+\texttt{17} & \textbf{RepConv} ($128 \to 128$) & $-1$ & 2 & $128 \times 40 \times 40$ & 164,352 & 147,584 & Bottom-up N3 $\to$ N4 ($-16,768$) \\ \hline
+\texttt{18} & \texttt{Concat} & $[-1, 13]$ & 1 & $384 \times 40 \times 40$ & 0 & 0 & Fuse bottom-up + top-down P4 \\ \hline
+\texttt{19} & \texttt{C3k2} & $-1$ & 1 & $256 \times 40 \times 40$ & 345,472 & 345,472 & Neck output N4 (medium heads) \\ \hline
+\rowcolor{tblhl}
+\texttt{20} & \textbf{RepConv} ($256 \to 256$) & $-1$ & 2 & $256 \times 20 \times 20$ & 656,384 & 590,080 & Bottom-up N4 $\to$ N5 ($-66,304$) \\ \hline
+\texttt{21} & \texttt{Concat} & $[-1, 10]$ & 1 & $768 \times 20 \times 20$ & 0 & 0 & Fuse bottom-up + P5 BiFormer \\ \hline
+\texttt{22} & \texttt{C3k2} & $-1$ & 1 & $512 \times 20 \times 20$ & 1,511,424 & 1,511,424 & Neck output N5 (large heads) \\ \hline
+\texttt{23} & \texttt{Detect} ($nc=5$, DFL16) & $[16, 19, 22]$ & 8/16/32 & $9 \times 8,400$ (decoded) & 821,343 & 821,343 & 5-class decoupled head \\ \hline
+\rowcolor{tblhl}
+\multicolumn{5}{|l|}{\textbf{Total Network Parameters} (\texttt{model.fuse()} removes an extra $10,800$ Conv-BN params $\to \mathbf{9,476,783}$)} & \textbf{9,788,575} & \textbf{9,487,583} & \textbf{$-300,992$ via 6 RepConv} \\ \hline
+\end{tabular}}
+\end{table}
 
 \begin{table}[htbp]
 \centering
@@ -259,17 +308,17 @@ Bottom-Up 2 & Stride-2 RepConv (layer 20: $40 \to 20$); concat with P5 (layer 10
 \textbf{Architectural Element} & \textbf{YOLO11s A6} & \textbf{YOLOv8s A6} \\
 \hline
 Core Feature Block & C3k2 & C2f \\ \hline
-Backbone P2--P5 & $128\times 160^2$, $256\times 80^2$, $256\times 40^2$, $512\times 20^2$ & $64\times 160^2$, $128\times 80^2$, $256\times 40^2$, $512\times 20^2$ \\ \hline
+Backbone P2--P5 & $128 \times 160^2$, $256 \times 80^2$, $256 \times 40^2$, $512 \times 20^2$ & $64 \times 160^2$, $128 \times 80^2$, $256 \times 40^2$, $512 \times 20^2$ \\ \hline
 Attention Placement & Replaces C2PSA at layer 10 & Retains SPPF, appends BiFormer at layer 9 \\ \hline
 Neck RepConv Indices & Layers \texttt{17, 20} (backbone: 1, 3, 5, 7) & Layers \texttt{16, 19} (backbone: 1, 3, 5, 7) \\ \hline
 Neck Outputs / Detect & Layers \texttt{16, 19, 22} $\to$ \texttt{Detect 23} & Layers \texttt{15, 18, 21} $\to$ \texttt{Detect 22} \\ \hline
-Classification Head (\texttt{cv3}) & 2$\times$ depthwise-separable ($3\times 3$ DW + $1\times 1$ PW) + $1\times 1$ & 2$\times$ standard $3\times 3$ CBS + $1\times 1$ \\ \hline
+Classification Head (\texttt{cv3}) & 2$\times$ depthwise-separable ($3 \times 3$ DW + $1 \times 1$ PW) + $1 \times 1$ & 2$\times$ standard $3 \times 3$ CBS + $1 \times 1$ \\ \hline
 \end{tabularx}
 \end{table}
 
-\subsection{Module Mechanics, Function-Preserving Init, and Reconciliation}
+\subsection{Module Mechanics, Function-Preserving Initialization, and Reconciliation}
 
-BiFormerBlockLite pads P5 ($512 \times 20 \times 20$) to $24 \times 24$ ($3 \times 3 = 9$ regions of $8 \times 8$), routes $\text{topk}=4$ regions ($256$ tokens across $h=4, d_k=128$), crops back to $20 \times 20$, and adds the result residually without an extra FFN or padding mask. In deployment (\nolinkurl{custom_ablation_modules.py}), the Python region loop is replaced by vectorized \texttt{torch.gather} at \texttt{0.0} numerical drift. To avoid cold-start shock in Stage 2, \nolinkurl{pretrained_conversion.py} (Listing~\ref{lst:ch4_init}) copies Stage 1 RGB/$3\times 3$/BN weights directly and zero-initializes new branch scales; under DDP (\texttt{device=0,1}), \nolinkurl{ResearchTrainer.get_model()} and \nolinkurl{init_criterion()} patch every worker rank independently and log \nolinkurl{architecture_rank_0/1.json}. Table~\ref{tab:ch4_reconcile} reconciles legacy schematics against the verified runtime code.
+As derived in Section~\ref{sec:sota_biformer} of Chapter~\ref{chap:sota}, \texttt{BiFormerBlockLite} zero-pads P5 ($512 \times 20 \times 20$) to $24 \times 24$ ($3 \times 3 = 9$ regions of $8 \times 8$), routes $\text{topk}=4$ regions ($256$ tokens across $h=4, d_k=128$), crops back to $20 \times 20$, and adds the result residually without an extra FFN or padding mask. In deployment (\nolinkurl{custom_ablation_modules.py}), the Python region loop is replaced by vectorized \texttt{torch.gather} at \texttt{0.0} numerical drift. To avoid cold-start shock in Stage 2, \nolinkurl{pretrained_conversion.py} (Listing~\ref{lst:ch4_init}) copies Stage 1 RGB/$3 \times 3$/BN weights directly and zero-initializes new branch scales; under DDP (\texttt{device=0,1}), \nolinkurl{ResearchTrainer.get_model()} and \nolinkurl{init_criterion()} patch every worker rank independently and log \nolinkurl{architecture_rank_0/1.json}.
 
 \begin{lstlisting}[language=Python, basicstyle=\fontsize{7.4pt}{8.5pt}\selectfont\ttfamily, caption={Verbatim Function-Preserving Stage 1 Weight Conversion (\texttt{pretrained\_conversion.py}).}, label={lst:ch4_init}]
 @torch.no_grad()
@@ -302,6 +351,38 @@ def identity_start_attention(channels, source):
     new.norm.bias.zero_()   # Starts block as identity map (input + 0)
     return new
 \end{lstlisting}
+
+Three formal propositions link Listing~\ref{lst:ch4_init} directly to the epoch-0 validation diagnostics (\nolinkurl{initialization_check.json}) verified in Table~\ref{tab:ch6_init_epochs}.
+
+\noindent\textbf{Proposition IV.1 (CoordConv Stem Function Preservation).} \textit{Let $f_{\text{CBS}}(\mathbf{X}) = \sigma(\mathrm{BN}_{\text{src}}(\mathbf{W}_{\text{src}} \ast_2 \mathbf{X}))$ denote the Stage 1 stem convolution at layer 0 ($\mathbf{W}_{\text{src}} \in \mathbb{R}^{32 \times 3 \times 3 \times 3}$). Under \nolinkurl{coord_from_conv()} in Listing~\ref{lst:ch4_init}, setting $\mathbf{W}_{\text{new}}[:, 0:3] = \mathbf{W}_{\text{src}}$, $\mathbf{W}_{\text{new}}[:, 3:5] = \mathbf{0}$, and $\mathrm{BN}_{\text{new}} = \mathrm{BN}_{\text{src}}$ guarantees exact epoch-0 functional equivalence:}
+\begin{equation}
+f_{\text{Coord}}(\tilde{\mathbf{X}}) = \sigma\!\left(\mathrm{BN}_{\text{src}}\!\left(\mathbf{W}_{\text{src}} \ast_2 \mathbf{X}_{\text{RGB}} + \mathbf{0} \ast_2 [\mathbf{X}_{\text{grid}}, \mathbf{Y}_{\text{grid}}]\right)\right) \equiv f_{\text{CBS}}(\mathbf{X}_{\text{RGB}}).
+\label{eq:ch4_prop_coord}
+\end{equation}
+\noindent\textit{Proof and Gradient Activation.} Channel-additive decomposition of 2D convolution cancels the coordinate terms identically at epoch 0. During the first backward pass ($t = 0$), because $\mathbf{X}_{\text{grid}}, \mathbf{Y}_{\text{grid}}$ are non-zero ramps over $[-1, 1]$ and the upstream stem activation gradient $\mathbf{G}_0 = \partial \mathcal{L} / \partial (\mathbf{W}_{\text{new}} \ast_2 \tilde{\mathbf{X}})$ is non-zero, the coordinate weight gradient $\partial \mathcal{L} / \partial \mathbf{W}_{\text{new}}[:, 3:5] = \mathbf{G}_0 \star [\mathbf{X}_{\text{grid}}, \mathbf{Y}_{\text{grid}}]$ is immediately non-zero on step 1. Empirically, \texttt{A2} preserves Stage 1 validation mAP@50 to six decimal places on both backbones ($91.83\% \to 91.83\%$ on YOLO11s; $91.88\% \to 91.88\%$ on YOLOv8s; Table~\ref{tab:ch6_init_epochs}).
+
+\noindent\textbf{Proposition IV.2 (Stride-2 RepConv Zero-BN Preservation and Two-Step Gradient Activation).} \textit{Let a stride-2 Conv-BN-SiLU layer $f_{\text{CBS}}(\mathbf{X})$ be converted via \nolinkurl{rep_from_conv()} so that $(\mathbf{W}_3, \mathrm{BN}_3) = (\mathbf{W}_{\text{src}}, \mathrm{BN}_{\text{src}})$ while the auxiliary $1 \times 1$ branch keeps Kaiming-initialized weights $\mathbf{W}_1 \neq \mathbf{0}$ and zeroed BN affine parameters $(\gamma_1, \beta_1) = (\mathbf{0}, \mathbf{0})$. Then at step $t = 0$:}
+\begin{equation}
+f_{\text{Rep}}(\mathbf{X}) = \sigma\!\left(\mathrm{BN}_3(\mathbf{W}_3 \ast_2 \mathbf{X}) + \underbrace{\mathbf{0} \odot \hat{\mathbf{u}}_1 + \mathbf{0}}_{\mathrm{BN}_1(\mathbf{W}_1 \ast_2 \mathbf{X}) = \mathbf{0}}\right) \equiv f_{\text{CBS}}(\mathbf{X}),
+\label{eq:ch4_prop_rep}
+\end{equation}
+\textit{where $\hat{\mathbf{u}}_1 = (\mathbf{u}_1 - \mu_1) / \sqrt{\sigma_1^2 + \epsilon}$ is the normalized $1 \times 1$ branch feature map ($\mathbf{u}_1 = \mathbf{W}_1 \ast_2 \mathbf{X}$).}
+
+\noindent\textit{Proof and Two-Step Gradient Wake-Up.} Setting $\gamma_1 = \mathbf{0}$ and $\beta_1 = \mathbf{0}$ annihilates the auxiliary branch output identically in the forward pass, explaining the exact six-decimal epoch-0 preservation of \texttt{A3} ($91.83\% \to 91.83\%$ on YOLO11s; $91.88\% \to 91.88\%$ on YOLOv8s). In backpropagation, let $\mathbf{G}_y = \partial \mathcal{L} / \partial \mathbf{y}_{\text{pre}}$ be the pre-activation gradient entering the branch sum. Strictly at iteration $t = 0$, the filter gradient $\partial \mathcal{L} / \partial \mathbf{W}_1 = (\mathbf{G}_y \odot \gamma_1 / \sqrt{\sigma_1^2 + \epsilon}) \star \mathbf{X}$ equals $\mathbf{0}$ because $\gamma_1 = \mathbf{0}$; however, because $\mathbf{W}_1$ is Kaiming-initialized, $\hat{\mathbf{u}}_1$ has unit channel variance and non-zero correlation with $\mathbf{G}_y$, yielding non-zero affine gradients:
+\begin{equation}
+\frac{\partial \mathcal{L}}{\partial \gamma_1} = \sum_{b, i, j} \mathbf{G}_y[b, :, i, j] \odot \hat{\mathbf{u}}_1[b, :, i, j] \neq \mathbf{0}, \qquad \frac{\partial \mathcal{L}}{\partial \beta_1} = \sum_{b, i, j} \mathbf{G}_y[b, :, i, j] \neq \mathbf{0}.
+\label{eq:ch4_prop_rep_grad}
+\end{equation}
+After the first AdamW update moves $\gamma_1^{(1)} \neq \mathbf{0}$, $\partial \mathcal{L} / \partial \mathbf{W}_1$ becomes non-zero for all subsequent iterations $t \ge 1$, smoothly opening the $1 \times 1$ optimization branch without perturbing epoch-0 predictions.
+
+\noindent\textbf{Proposition IV.3 (Residual Identity-Start BiFormer and C2PSA Replacement Discontinuity).} \textit{Under \nolinkurl{identity_start_attention()} in Listing~\ref{lst:ch4_init}, zeroing $(\gamma_{\text{norm}}, \beta_{\text{norm}}) = (\mathbf{0}, \mathbf{0})$ on the terminal \texttt{BatchNorm2d} of Eq.~\eqref{eq:sota_biformer_res} forces $\mathrm{BN}_{\text{norm}}(\mathrm{Conv}_{1 \times 1}^{\text{proj}}(\mathbf{Y})) \equiv \mathbf{0}$ for any finite attention output $\mathbf{Y}$, reducing \texttt{BiFormerBlockLite} to the exact identity operator $\mathcal{B}_0(\mathbf{Z}) \equiv \mathbf{Z}$ at step $t = 0$ (followed by the same two-step AdamW wake-up on $\gamma_{\text{norm}}, \beta_{\text{norm}}$ and then \texttt{proj}/\texttt{qkv}). Consequently, epoch-0 preservation depends strictly on graph placement:}
+\begin{align}
+\text{YOLOv8s (layer 9, append):} \quad \mathbf{F}_{\text{P5}}^{\text{new}} &= \mathcal{B}_0(\mathrm{SPPF}(\mathbf{X})) \equiv \mathrm{SPPF}(\mathbf{X}) = \mathbf{F}_{\text{P5}}^{\text{S1}}, \label{eq:ch4_prop_v8} \\
+\text{YOLO11s (layer 10, replace):} \quad \mathbf{F}_{\text{P5}}^{\text{new}} &= \mathcal{B}_0(\mathrm{SPPF}(\mathbf{X})) = \mathrm{SPPF}(\mathbf{X}) \neq \mathrm{C2PSA}(\mathrm{SPPF}(\mathbf{X})) = \mathbf{F}_{\text{P5}}^{\text{S1}}. \label{eq:ch4_prop_y11}
+\end{align}
+\noindent\textit{Proof and Empirical Verification.} On YOLOv8s, \texttt{SPPFWithBiFormer} keeps the Stage 1 \texttt{SPPF} weights intact and appends $\mathcal{B}_0$, so Eq.~\eqref{eq:ch4_prop_v8} yields zero representational shift ($\Delta \mathbf{F}_{\text{P5}} = \mathbf{0}$) and exact Stage 1 validation parity ($91.88\% \to 91.88\%$ mAP@50 in both \texttt{A5} and \texttt{A6}). On YOLO11s, \texttt{BiFormerBlockLite} replaces the converged Stage 1 \texttt{C2PSA} block at layer 10. Even though $\mathcal{B}_0$ acts as an exact identity map, discarding the learned \texttt{C2PSA} transformation injects an immediate representational discontinuity $\Delta \mathbf{F}_{\text{P5}} = \mathrm{SPPF}(\mathbf{X}) - \mathrm{C2PSA}(\mathrm{SPPF}(\mathbf{X})) \neq \mathbf{0}$ directly into both top-down PAN upsampling (layer 11) and bottom-up N5 concatenation (layer 21). This exact architectural mechanism explains why YOLO11s \texttt{A5} and \texttt{A6} drop identically by \textbf{$-5.49$ pp} mAP@50 ($91.83\% \to 86.34\%$) and \textbf{$-4.68$ pp} mAP@50--95 ($60.83\% \to 56.15\%$) at epoch 0 before recovering during Stage 2 fine-tuning (Table~\ref{tab:ch6_init_epochs}).
+
+Table~\ref{tab:ch4_reconcile} reconciles legacy schematics against the verified runtime code.
 
 \begin{table}[htbp]
 \centering
@@ -384,6 +465,8 @@ Table~\ref{tab:ch4_impl_plan} summarizes the 15-notebook Kaggle execution plan (
 Aux & \nolinkurl{SHWD_V1/notebooks/*.ipynb} & SHWD / HHW & 3-seed V1 A0--A4 ablations + controlled SOTA baselines + zero-shot HHW CSVs. \\ \hline
 \end{tabularx}
 \end{table}
+
+\FloatBarrier
 
 \section{Ethical Considerations}
 

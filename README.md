@@ -35,7 +35,7 @@ Monitoring:
    cp .env.example .env
    ```
 2. **Download Model Weights & Thesis Documents (GitHub Releases):**
-   Large binaries (`rep_yolo11s_gdut_a6_deploy.pt`, `Capstone_Thesis_Report.pdf`, and `Capstone_Thesis_Report.docx`) are published under **GitHub Releases (`v3.7.1`)**:
+   Large binaries (`rep_yolo11s_gdut_a6_deploy.pt`, `Capstone_Thesis_Report.pdf`, and `Capstone_Thesis_Report.docx`) are published under **GitHub Releases (`v3.8.0`)**:
    - Place `rep_yolo11s_gdut_a6_deploy.pt` at `Output/GDUT_Bộ số 1_stage2-full-train-run-a6/deploy_weights/rep_yolo11s_gdut_a6_deploy.pt` (or set `MODEL_PATH` in `.env`).
    - A sample 1080p construction test video is already included at `video_test/construction_site_workers_1080p.mp4` (`12.0 MB`) so you can run the dashboard immediately.
 3. **Run with Docker Compose (6-Container Stack):**
