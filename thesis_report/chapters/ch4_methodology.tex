@@ -75,7 +75,7 @@ Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \mathrm{RGB}$ vi
 \label{tab:ch4_split_stats}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
-\begin{tabular}{|l|r|r|r|r|r|r|r|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Split} & \textbf{Base Images} & \textbf{\texttt{blue}} & \textbf{\texttt{white}} & \textbf{\texttt{yellow}} & \textbf{\texttt{red}} & \textbf{\texttt{none}} & \textbf{Total Boxes} \\
@@ -83,9 +83,8 @@ Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \mathrm{RGB}$ vi
 \textbf{Train (Base)} & 1,265 & 978 & 1,462 & 1,465 & 1,865 & 1,767 & 7,537 \\ \hline
 \textbf{Validation}   & 316   & 258 & 349   & 448   & 279   & 404   & 1,738 \\ \hline
 \textbf{Official Test}& 1,587 & 1,361 & 1,968 & 1,962 & 2,083 & 2,200 & 9,574 \\ \hline
-\rowcolor{tblhl}
 \textbf{Total Clean}  & \textbf{3,168} & \textbf{2,597} & \textbf{3,779} & \textbf{3,875} & \textbf{4,227} & \textbf{4,371} & \textbf{18,849} \\ \hline
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[htbp]
@@ -104,7 +103,7 @@ Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \mathrm{RGB}$ vi
 
 \FloatBarrier
 
-\noindent\textbf{Dataset and Checkpoint Reproducibility:} All 15 GDUT-HWD training and evaluation notebooks consume the identical deduplicated dataset manifest (\nolinkurl{dataset_manifest.json}) to keep split boundaries fixed across every configuration. For local RTX 3050 profiling and AEGIS-CCTV Edge VMS deployment, the trained Kaggle Run A6 checkpoint (\texttt{best.pt}) is converted via \nolinkurl{scripts/export_gdut_a6_deploy.py} into the re-parameterized deployment weights \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt}; SHA-256 verification checksums for the dataset manifest and model checkpoints are recorded in \ref{app:kaggle_catalog}.
+\noindent\textbf{Dataset and Checkpoint Reproducibility:} All 15 GDUT-HWD training and evaluation notebooks consume the identical deduplicated dataset manifest (\nolinkurl{dataset_manifest.json}) to keep split boundaries fixed across every configuration. For local RTX 3050 profiling and AEGIS-CCTV Edge VMS deployment, the trained Kaggle Run A6 checkpoint (\texttt{best.pt}) is converted via \nolinkurl{scripts/export_gdut_a6_deploy.py} into the re-parameterized deployment weights \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt}.
 
 \section{Feature Selection and Engineering}
 
@@ -172,7 +171,7 @@ Training separates base domain adaptation from Stage 2 configuration comparison 
 
 \begin{table}[htbp]
 \centering
-\caption{Training Hyperparameters Verified from \nolinkurl{run_manifest.json} and \texttt{args.yaml}.}
+\caption{Training Hyperparameters Used Across Stage 1 and Stage 2 Configurations.}
 \label{tab:ch4_hyperparams}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
@@ -196,6 +195,8 @@ Software Stack & PyTorch \texttt{2.11.0+cu130}, Ultralytics \texttt{8.4.115} & A
 \centering
 \caption{Two-Stage Configuration Comparison Matrix (A0--A6, Under Recorded Recipes) and Exact 0-Based Module Layer Indices.}
 \label{tab:ch4_ablation_matrix}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.14}
 \begin{tabular}{|c|l|l|l|l|l|}
@@ -209,7 +210,6 @@ Software Stack & PyTorch \texttt{2.11.0+cu130}, Ultralytics \texttt{8.4.115} & A
 \textbf{A3} & None & \textbf{7 blocks}: 0,1,3,5,7,17,20 (Y11) / 0,1,3,5,7,16,19 (V8) & None & CIoU & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
 \textbf{A4} & None & None & None & \textbf{Focal-EIoU} & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
 \textbf{A5} & None & None & Layer \texttt{10} (Y11) / Layer \texttt{9} (V8) & CIoU & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
-\rowcolor{tblhl}
 \textbf{A6} & \textbf{Layer \texttt{0}} & \textbf{6 blocks}: \texttt{1,3,5,7,17,20} (Y11) / \texttt{1,3,5,7,16,19} (V8) & \textbf{Layer \texttt{10} (Y11) / Layer \texttt{9} (V8)} & \textbf{Focal-EIoU} & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
 \end{tabular}
 }
@@ -236,6 +236,7 @@ Table~\ref{tab:ch4_y11_vs_v8} contrasts YOLO11s A6 with YOLOv8s A6, where YOLOv8
 \caption{Complete 24-Layer Tensor Flow and Parameter Accounting of GDUT A6 YOLO11s (640 $\times$ 640 Input).}
 \label{tab:ch4_layer_topology}
 \scriptsize
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.06}
 \begin{tabular}{|c|l|c|c|l|r|r|l|}
@@ -243,22 +244,16 @@ Table~\ref{tab:ch4_y11_vs_v8} contrasts YOLO11s A6 with YOLOv8s A6, where YOLOv8
 \rowcolor{slatehdr}
 \textbf{Idx} & \textbf{Module Type} & \textbf{From} & \textbf{Stride} & \textbf{Output ($C \times H \times W$)} & \textbf{Train Params} & \textbf{Deploy Params} & \textbf{Architectural Role} \\
 \hline
-\rowcolor{tblhl}
 \texttt{0} & \textbf{CoordConv} ($3{+}2 \to 32$) & $-1$ & 2 & $32 \times 320 \times 320$ & 1,504 & 1,504 & Perspective-aware P1 stem \\ \hline
-\rowcolor{tblhl}
 \texttt{1} & \textbf{RepConv} ($32 \to 64$) & $-1$ & 2 & $64 \times 160 \times 160$ & 20,736 & 18,496 & Stride-2 downsample ($-2,240$) \\ \hline
 \texttt{2} & \texttt{C3k2} & $-1$ & 1 & $128 \times 160 \times 160$ & 26,080 & 26,080 & Backbone P2 extraction \\ \hline
-\rowcolor{tblhl}
 \texttt{3} & \textbf{RepConv} ($128 \to 128$) & $-1$ & 2 & $128 \times 80 \times 80$ & 164,352 & 147,584 & Stride-2 downsample ($-16,768$) \\ \hline
 \texttt{4} & \texttt{C3k2} & $-1$ & 1 & $256 \times 80 \times 80$ & 103,360 & 103,360 & Backbone P3 tap (to layer 15) \\ \hline
-\rowcolor{tblhl}
 \texttt{5} & \textbf{RepConv} ($256 \to 256$) & $-1$ & 2 & $256 \times 40 \times 40$ & 656,384 & 590,080 & Stride-2 downsample ($-66,304$) \\ \hline
 \texttt{6} & \texttt{C3k2} & $-1$ & 1 & $256 \times 40 \times 40$ & 346,112 & 346,112 & Backbone P4 tap (to layer 12) \\ \hline
-\rowcolor{tblhl}
 \texttt{7} & \textbf{RepConv} ($256 \to 512$) & $-1$ & 2 & $512 \times 20 \times 20$ & 1,312,768 & 1,180,160 & Stride-2 downsample ($-132,608$) \\ \hline
 \texttt{8} & \texttt{C3k2} & $-1$ & 1 & $512 \times 20 \times 20$ & 1,380,352 & 1,380,352 & Deep P5 semantic features \\ \hline
 \texttt{9} & \texttt{SPPF} ($k=5$, $3\times$) & $-1$ & 1 & $512 \times 20 \times 20$ & 656,896 & 656,896 & Multi-scale pooling (1/5/9/13) \\ \hline
-\rowcolor{tblhl}
 \texttt{10} & \textbf{BiFormerBlockLite} & $-1$ & 1 & $512 \times 20 \times 20$ & 1,049,600 & 1,049,600 & P5 routed attn (repl. C2PSA) \\ \hline
 \texttt{11} & \texttt{Upsample} ($\times 2$) & $-1$ & 0.5 & $512 \times 40 \times 40$ & 0 & 0 & Top-down P5 $\to$ P4 scale \\ \hline
 \texttt{12} & \texttt{Concat} & $[-1, 6]$ & 1 & $768 \times 40 \times 40$ & 0 & 0 & Fuse P5 + backbone P4 \\ \hline
@@ -266,16 +261,13 @@ Table~\ref{tab:ch4_y11_vs_v8} contrasts YOLO11s A6 with YOLOv8s A6, where YOLOv8
 \texttt{14} & \texttt{Upsample} ($\times 2$) & $-1$ & 0.5 & $256 \times 80 \times 80$ & 0 & 0 & Top-down P4 $\to$ P3 scale \\ \hline
 \texttt{15} & \texttt{Concat} & $[-1, 4]$ & 1 & $512 \times 80 \times 80$ & 0 & 0 & Fuse top-down + backbone P3 \\ \hline
 \texttt{16} & \texttt{C3k2} & $-1$ & 1 & $128 \times 80 \times 80$ & 127,680 & 127,680 & Neck output N3 (small heads) \\ \hline
-\rowcolor{tblhl}
 \texttt{17} & \textbf{RepConv} ($128 \to 128$) & $-1$ & 2 & $128 \times 40 \times 40$ & 164,352 & 147,584 & Bottom-up N3 $\to$ N4 ($-16,768$) \\ \hline
 \texttt{18} & \texttt{Concat} & $[-1, 13]$ & 1 & $384 \times 40 \times 40$ & 0 & 0 & Fuse bottom-up + top-down P4 \\ \hline
 \texttt{19} & \texttt{C3k2} & $-1$ & 1 & $256 \times 40 \times 40$ & 345,472 & 345,472 & Neck output N4 (medium heads) \\ \hline
-\rowcolor{tblhl}
 \texttt{20} & \textbf{RepConv} ($256 \to 256$) & $-1$ & 2 & $256 \times 20 \times 20$ & 656,384 & 590,080 & Bottom-up N4 $\to$ N5 ($-66,304$) \\ \hline
 \texttt{21} & \texttt{Concat} & $[-1, 10]$ & 1 & $768 \times 20 \times 20$ & 0 & 0 & Fuse bottom-up + P5 BiFormer \\ \hline
 \texttt{22} & \texttt{C3k2} & $-1$ & 1 & $512 \times 20 \times 20$ & 1,511,424 & 1,511,424 & Neck output N5 (large heads) \\ \hline
 \texttt{23} & \texttt{Detect} ($nc=5$, DFL16) & $[16, 19, 22]$ & 8/16/32 & $9 \times 8,400$ (decoded) & 821,343 & 821,343 & 5-class decoupled head \\ \hline
-\rowcolor{tblhl}
 \multicolumn{5}{|l|}{\textbf{Total Network Parameters} (\texttt{model.fuse()} folds an extra $10,800$ Conv-BN params $\to 9,476,783$)} & \textbf{9,788,575} & \textbf{9,487,583} & \textbf{$-300,992$ via 6 RepConv} \\ \hline
 \end{tabular}}
 \end{table}
@@ -392,9 +384,9 @@ Table~\ref{tab:ch4_reconcile} reconciles legacy schematics against the verified 
 \centering
 \caption{Implementation Reconciliation: Legacy Schematic / Notebooks vs. Finalized GDUT Five-Class Implementation.}
 \label{tab:ch4_reconcile}
-\resizebox{\textwidth}{!}{%
+\footnotesize
 \renewcommand{\arraystretch}{1.10}
-\begin{tabular}{|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}p{5.6cm}|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{5.5cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Component} & \textbf{Legacy Diagram / Original Notebook} & \textbf{Finalized Five-Class Code \& Schematic} \\
@@ -405,8 +397,7 @@ P2 / P3 Channels & Labeled 64 / 128 (pre-C3k2 width) & Corrected to 128 / 256 (p
 BiFormer Location & Drawn inside PAN neck & Placed at backbone P5: layer 10 (YOLO11s) and layer 9 \texttt{SPPFWithBiFormer} (YOLOv8s) \\ \hline
 Head \& Supervision & 2-class (\texttt{hat/person}); omitted raw logit BCE path & 5-class logits; routes raw logits to \texttt{BCE(logits)} and detached preds to \texttt{TAL} \\ \hline
 DDP \& Focal-EIoU & Patched parent process; A6 did not wire criterion & Patches per worker in \texttt{get\_model()}; wires \texttt{FocalEIoUBboxLoss} in \nolinkurl{init_criterion()} \\ \hline
-\end{tabular}
-}
+\end{tabularx}
 \end{table}
 
 \subsection{Auxiliary Phase: Proposed V1 Two-Class Cross-Domain Architecture}
@@ -417,9 +408,9 @@ Before scaling to five-class color classification, an auxiliary two-class protot
 \centering
 \caption{Architectural and Experimental Evolution from Auxiliary Proposed V1 (\texttt{SHWD\_V1}) to Primary Proposed V2 (GDUT-HWD).}
 \label{tab:ch4_v1_vs_v2_design}
-\resizebox{\textwidth}{!}{%
-\renewcommand{\arraystretch}{1.14}
-\begin{tabular}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{5.2cm}|>{\raggedright\arraybackslash}p{5.6cm}|}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{5.8cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Design Dimension} & \textbf{Proposed V1 (Auxiliary Cross-Domain)} & \textbf{Proposed V2 (Primary Industrial Five-Class)} \\
@@ -428,8 +419,7 @@ Datasets \& Splits & SHWD (1,517 Test) + Zero-Shot HHW (1,766 Test); 2 classes (
 RepConv Placement & 12 PAN neck blocks (\texttt{layers 13..22}; \texttt{9.62M $\to$ 9.43M} deploy in V1 A2) & 6 stride-2 blocks across backbone \& PAN (layers 1, 3, 5, 7, 17, 20; \texttt{9.79M $\to$ 9.48M} fused in V2 A6) \\ \hline
 BiFormer Placement & Dual residual \nolinkurl{BiFormerSequentialWrapper} after \texttt{P4} \& \texttt{P5} (\texttt{10.93M $\to$ 10.74M}) & Single P5 block (layer 10 repl. C2PSA on YOLO11s; layer 9 after SPPF on YOLOv8s) \\ \hline
 Replication \& Protocol & 60 epochs $\times$ 3 random seeds (42, 1337, 2026); paired $t$-tests & Two-stage deduplicated (\texttt{S1 + S2}, \texttt{seed = 3407}); dual backbones + unified B1/B2 comparator \\ \hline
-\end{tabular}
-}
+\end{tabularx}
 \end{table}
 
 \section{Evaluation Metrics}

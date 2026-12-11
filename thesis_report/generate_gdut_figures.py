@@ -434,7 +434,7 @@ def make_perclass_a6(fig_dir: Path) -> None:
 
 
 # ------------------------------------------------------------------
-# Figure VI.4: Unified ce2a883e Stage 1 Baselines (B1/B2) vs Proposed V2 A6
+# Figure VI.1: Unified GDUT-HWD Stage 1 Baselines (B1/B2) vs Proposed V2 A6
 # ------------------------------------------------------------------
 def make_v2_baselines_vs_a6(fig_dir: Path) -> None:
     cmp_base = NVTHANH_DIR / "gdut-baseline-and-a6-stage1-protocol-comparison_outputs" / "stage1_baseline_comparison"
@@ -492,7 +492,7 @@ def make_v2_baselines_vs_a6(fig_dir: Path) -> None:
     ax1.set_xticklabels(labels, fontsize=8.3)
     ax1.set_ylim(45.0, 114.5)
     ax1.set_ylabel("Official GDUT Test Score (%)")
-    ax1.set_title("(a) Unified ce2a883e Stage 1 Test Accuracy (1,587 Imgs)")
+    ax1.set_title("(a) Unified GDUT-HWD Stage 1 Test Accuracy (1,587 Imgs)")
     ax1.yaxis.grid(True)
     ax1.set_axisbelow(True)
     ax1.legend(loc="upper left", ncol=1, fontsize=7.4, framealpha=0.96)

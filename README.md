@@ -36,7 +36,7 @@ Monitoring:
    cp .env.example .env
    ```
 2. **Download Model Weights & Thesis Documents (GitHub Releases):**
-   Large binaries (`rep_yolo11s_gdut_a6_deploy.pt`, `Capstone_Thesis_Report.pdf`, and `Capstone_Thesis_Report.docx`) are published under **GitHub Releases (`v3.8.6`)**:
+   Large binaries (`rep_yolo11s_gdut_a6_deploy.pt`, `Capstone_Thesis_Report.pdf`, and `Capstone_Thesis_Report.docx`) are published under **GitHub Releases (`v3.8.7`)**:
    - Place `rep_yolo11s_gdut_a6_deploy.pt` at `Output/GDUT_Bộ số 1_stage2-full-train-run-a6/deploy_weights/rep_yolo11s_gdut_a6_deploy.pt` (or set `MODEL_PATH` in `.env`).
    - A sample 1080p construction test video is already included at `video_test/construction_site_workers_1080p.mp4` (`12.0 MB`) so you can run the dashboard immediately.
 3. **Run with Docker Compose (6-Container Stack):**
@@ -65,7 +65,7 @@ Monitoring:
 ## 3. Experimental Results & Hardware Benchmarks (RTX 3050 Laptop GPU, 1920×1080)
 
 ### A. Five-Class GDUT-HWD & Auxiliary SHWD/HHW Detection Summary
-- **Primary Track (`GDUT-HWD 5-Class`, 1,587 Official Test Images, manifest `ce2a883e...`):**
+- **Primary Track (`GDUT-HWD 5-Class`, 1,587 Official Test Images, deduplicated split):**
   - **Proposed V2 `A6 (YOLO11s)`:** `88.94% mAP@50` / `58.08% mAP@50-95` (`87.08%` macro F1, `9,476,783` fused parameters, `15.207 ms` T4 FP32 median), outperforming reproduced `B1: YOLO11n-DCRCF` (`84.85% / 54.77%`, `+4.09 / +3.31 pp`) and `B2: YOLOv8s-DWR-ASPP-NWD` (`87.51% / 56.59%`, `+1.43 / +1.50 pp` unrounded, `-41.8%` parameters, `-32.1%` T4 latency).
   - Internally across `A0–A6`, `A1` (color-safe HardAug + `mixup=0.1`) peaks at `89.76% / 59.08%` test mAP.
 - **Auxiliary Cross-Domain Track (`SHWD_V1/`, 3 Seeds `42, 1337, 2026`):** See [`SHWD_V1/README.md`](SHWD_V1/README.md). `V1 A2 (Edge)` achieves `94.30 ± 0.36%` SHWD mAP@50 (`13.55 ± 0.23 ms` T4 FP16, `p = 0.0386` vs. `V1 A1`) and `95.78 ± 0.07%` zero-shot HHW mAP@50 (`56.48 ± 0.42%` mAP@50-95).
@@ -73,7 +73,7 @@ Monitoring:
 
 ### B. Full-Test (1,587 Images, 9,574 Boxes) Precision Parity & Class-Agnostic NMS Verification
 - **Precision Parity & cuDNN 8.7.0 Runtime Guard (`gdut_a6_fulltest_amp_parity_1587.json`):**
-  - **Strict FP32 (`TF32=False`):** `89.63% mAP@50` / `59.58% mAP@50-95` (`RepConv.switch_to_deploy()` shows `Δ mAP@50 = 0.000000` vs. unfused `best.pt`; 6-decimal Precision/Recall parity `P=0.901942, R=0.842808` vs. Kaggle `88.94% / 58.08%`, with the `+0.70 pp` AP curve offset caused by `compute_ap` in Ultralytics `8.3.91` vs. `8.4.115`).
+  - **Strict FP32 (`TF32=False`):** `89.63% mAP@50` / `59.58% mAP@50-95` (`RepConv.switch_to_deploy()` shows `Δ mAP@50 = 0.00 pp` vs. unfused `best.pt`; 6-decimal Precision/Recall parity `P=0.901942, R=0.842808` vs. Kaggle `88.94% / 58.08%`, with the `+0.70 pp` AP curve offset caused by `compute_ap` in Ultralytics `8.3.91` vs. `8.4.115`).
   - **Production Default `TF32 FP32` (`ALLOW_TF32=True`, `USE_SELECTIVE_AMP=False`):** `89.63% mAP@50` / `59.58% mAP@50-95` (`Δ = -0.004 pp`, `0/30` repeat instability spikes).
   - **cuDNN 8.7.0 FP16 Hazard & Guarded AMP:** On PyTorch `2.0.0+cu118` (`cuDNN 8.7.0`), unguarded FP16 cuDNN kernels produce stochastic forward spikes (`2/30` runs, degrading full-test mAP@50 to `58.94%` at `B=1` and `52.62%` at `B=8`). Disabling cuDNN FP16 kernels (`cudnn.flags(enabled=False)` auto-guarded in `src/engine/detector.py` when `cuDNN < 8900`) eliminates spikes (`0/30`) and restores `87.90% / 58.00%`.
 - **Class-Agnostic NMS (`gdut_a6_fulltest_agnostic_nms_1587.json`, `conf=0.25, iou=0.45`):** Enabling `agnostic_nms=True` eliminates `169 -> 0` same-head cross-class duplicate pairs across `144` images (`100%` reduction), cuts background false positives by `-17.49%` (`955 -> 788`), improves Micro-F1 by `+0.87 pp` (`86.22% -> 87.09%`), and raises bare-head (`none`) Precision by `+1.27 pp` with `0.00 pp` `none` Recall loss.

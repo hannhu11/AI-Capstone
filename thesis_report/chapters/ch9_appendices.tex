@@ -11,11 +11,11 @@
 \section{Kaggle Notebook Catalog and Repository Structure}
 \label{app:kaggle_catalog}
 
-Table~\ref{tab:app_kaggle_thanh} lists the 15 public Kaggle notebooks developed by the project team for the five-class GDUT-HWD experiments and hosted on Kaggle under the team workspace (\texttt{nvthanh2004}). The suite covers dataset preparation, Stage 1 pretraining, Stage 2 configurations A0--A6, final 1,587-image test evaluation, and matched baseline comparisons (Stage 1 YOLO11n, B1: YOLO11n-DCRCF, B2: YOLOv8s-DWR-ASPP-NWD, and direct B1/B2 vs.\ A6 evaluation). All notebook and dataset links are also indexed in \nolinkurl{DATASET_AND_KAGGLE_LINKS.md}, while auxiliary two-class cross-domain experiments are archived separately in four notebooks and CSV outputs under \texttt{SHWD\_V1/}.
+Table~\ref{tab:app_kaggle_thanh} lists all 17 public Kaggle notebooks developed by the project team: the 15 five-class GDUT-HWD experiments hosted under \texttt{nvthanh2004} (dataset preparation, Stage 1 pretraining, Stage 2 A0--A6, final 1,587-image test evaluation, and matched B1/B2 baseline comparisons) plus the two controlled multi-generation backbone screening notebooks (Table~\ref{tab:ch6_backbone_selection} and Table~\ref{tab:ch6_v1_shwd_hhw}). All notebook and dataset links are also indexed in \nolinkurl{DATASET_AND_KAGGLE_LINKS.md}, while auxiliary two-class cross-domain experiments are archived separately in four notebooks and CSV outputs under \texttt{SHWD\_V1/}.
 
 \begingroup\scriptsize\setlength{\tabcolsep}{4pt}\setlength{\LTpre}{3pt}\setlength{\LTpost}{3pt}\renewcommand{\arraystretch}{0.92}
-\begin{longtable}{|c|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{10.3cm}|}
-\caption{Public Kaggle Notebooks for the Five-Class GDUT-HWD Experiments.}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.65cm}|>{\raggedright\arraybackslash}p{3.90cm}|>{\raggedright\arraybackslash}p{10.48cm}|}
+\caption{Public Kaggle Notebooks for the GDUT-HWD and Multi-Generation Backbone Experiments.}
 \label{tab:app_kaggle_thanh} \\
 \hline
 \rowcolor{slatehdr}
@@ -44,10 +44,10 @@ Table~\ref{tab:app_kaggle_thanh} lists the 15 public Kaggle notebooks developed 
 13 & SOTA B2 (\texttt{DWR-ASPP-NWD}) & \url{https://www.kaggle.com/code/nvthanh2004/gdut-baseline-yolov8-dwr-aspp-nwd-stage1-finetune} \\ \hline
 14 & SOTA B1 (YOLO11n-DCRCF) & \url{https://www.kaggle.com/code/nvthanh2004/gdut-baseline-yolo11-dcrcf-stage1-finetune} \\ \hline
 15 & Unified Comparator (B1/B2 vs A6) & \url{https://www.kaggle.com/code/nvthanh2004/gdut-baseline-and-a6-stage1-protocol-comparison} \\ \hline
+16 & Stage 1 Backbone Screening (Table~\ref{tab:ch6_backbone_selection}) & \url{https://www.kaggle.com/code/tundng111/sandbox-gdut-v2-stage1-latest-backbones} \\ \hline
+17 & SHWD/HHW YOLO26s Reference (Table~\ref{tab:ch6_v1_shwd_hhw}) & \url{https://www.kaggle.com/code/dngtrnphmtunse183674/sandbox-shwd-v1-latest-backbones} \\ \hline
 \end{longtable}
 \endgroup
-
-\vspace{-6pt}\noindent\scriptsize\textit{Supplementary Backbone Notebooks \& Checksums:} Stage 1 (Table~\ref{tab:ch6_backbone_selection}): \url{https://www.kaggle.com/code/tundng111/sandbox-gdut-v2-stage1-latest-backbones}; SHWD/HHW \texttt{YOLO26s} (Table~\ref{tab:ch6_v1_shwd_hhw}): \url{https://www.kaggle.com/code/dngtrnphmtunse183674/sandbox-shwd-v1-latest-backbones}. SHA-256 prefixes: manifest \texttt{ce2a883e}, A6 \texttt{best.pt} \texttt{21866da3}, deploy \texttt{d422dd1d}.\normalsize
 
 \begin{lstlisting}[basicstyle=\fontsize{6.6pt}{7.3pt}\selectfont\ttfamily, aboveskip=1pt, belowskip=1pt, caption={Standardized Project Repository Layout (\texttt{capstone AI/}, v3.0 Enterprise Stack).}, label={lst:app_repo_tree}]
 capstone AI/
@@ -80,7 +80,7 @@ capstone AI/
 Table~\ref{tab:app_rest_api} groups the core application routes implemented across \texttt{src/web/app.py} (26 grouped rows covering all 42 application HTTP routes plus WebSocket \texttt{/ws/webcam}) and verified via FastAPI \texttt{TestClient} integration tests.
 
 \begingroup\scriptsize\setlength{\tabcolsep}{4pt}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}\renewcommand{\arraystretch}{0.98}
-\begin{longtable}{|>{\centering\arraybackslash}p{1.4cm}|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{1.7cm}|>{\raggedright\arraybackslash}p{5.8cm}|}
+\begin{longtable}{|>{\centering\arraybackslash}p{1.45cm}|>{\raggedright\arraybackslash}p{5.25cm}|>{\raggedright\arraybackslash}p{1.75cm}|>{\raggedright\arraybackslash}p{6.28cm}|}
 \caption{Verified HTTP \& WebSocket API Specification of AEGIS-CCTV Edge VMS v3.0 (\texttt{src/web/app.py}).}
 \label{tab:app_rest_api} \\
 \hline

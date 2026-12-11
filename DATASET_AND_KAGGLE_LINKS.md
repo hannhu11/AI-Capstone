@@ -67,6 +67,6 @@ To support the six-generation Stage 1 stock backbone screening on GDUT-HWD (`YOL
 ## 5. Source Code, Model Weights, and Sample Test Video
 
 - **Public GitHub Repository:** https://github.com/hannhu11/AI-Capstone
-- **GitHub Release Assets (`v3.8.6`):** https://github.com/hannhu11/AI-Capstone/releases/tag/v3.8.6
+- **GitHub Release Assets (`v3.8.7`):** https://github.com/hannhu11/AI-Capstone/releases/tag/v3.8.7
 - **Deployed Model Weights:** `Others/Model_Weights_RepYOLO11s_GDUT_A6.zip` (contains fused `rep_yolo11s_gdut_a6_deploy.pt` ready for `AEGIS-CCTV Edge VMS`).
 - **Sample Construction Test Video:** `video_test/construction_site_workers_1080p.mp4` (`1920x1080`, `12.01 MB`, `4,548` frames) is included directly inside `Others/Source_Code.zip` and the GitHub repository so the VMS application can be run immediately after unpacking.

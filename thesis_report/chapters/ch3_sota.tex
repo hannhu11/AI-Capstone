@@ -62,7 +62,7 @@ such that $\mathrm{BN}_3(\mathbf{W}_3 \ast_s \mathbf{X}) + \mathrm{BN}_1(\mathbf
 \Delta P_{\mathrm{Rep}}(C_{\mathrm{in}}, C_{\mathrm{out}}) = (10 C_{\mathrm{in}} C_{\mathrm{out}} + 4 C_{\mathrm{out}}) - (9 C_{\mathrm{in}} C_{\mathrm{out}} + C_{\mathrm{out}}) = C_{\mathrm{out}}(C_{\mathrm{in}} + 3).
 \label{eq:sota_repconv_params}
 \end{equation}
-Summing Eq.~\eqref{eq:sota_repconv_params} across the six verified channel widths of \texttt{GDUT-HWD A6 YOLO11s} gives $64(35) + 128(131) + 256(259) + 512(259) + 128(131) + 256(259) = 2,240 + 16,768 + 66,304 + 132,608 + 16,768 + 66,304 = 300,992$ removed parameters ($9,788,575 \to 9,487,583$), followed by an additional $10,800$ standard Conv-BN parameters folded by \texttt{model.fuse()} ($9,476,783$ total). Beyond parameter savings, deployment fusion eliminates one redundant global VRAM read of $\mathbf{X}$, two separate BN sweeps, and one intermediate feature-map write/read for the $1 \times 1$ addition per layer, directly cutting Memory Access Cost (MAC) on bandwidth-limited edge GPUs. Under IEEE-754 FP32 arithmetic, rounding discrepancies remain bounded at $\mathrm{max\_abs\_diff} = 7.93 \times 10^{-4}$ and $\mathrm{mean\_abs\_diff} = 4.20 \times 10^{-6}$ with $0.000000$ mAP@50 drift across all 1,587 test images (Chapter~\ref{chap:results}).
+Summing Eq.~\eqref{eq:sota_repconv_params} across the six verified channel widths of \texttt{GDUT-HWD A6 YOLO11s} gives $64(35) + 128(131) + 256(259) + 512(259) + 128(131) + 256(259) = 2,240 + 16,768 + 66,304 + 132,608 + 16,768 + 66,304 = 300,992$ removed parameters ($9,788,575 \to 9,487,583$), followed by an additional $10,800$ standard Conv-BN parameters folded by \texttt{model.fuse()} ($9,476,783$ total). Beyond parameter savings, deployment fusion eliminates one redundant global VRAM read of $\mathbf{X}$, two separate BN sweeps, and one intermediate feature-map write/read for the $1 \times 1$ addition per layer, directly cutting Memory Access Cost (MAC) on bandwidth-limited edge GPUs. Under IEEE-754 FP32 arithmetic, rounding discrepancies remain bounded at $\mathrm{max\_abs\_diff} = 7.93 \times 10^{-4}$ and $\mathrm{mean\_abs\_diff} = 4.20 \times 10^{-6}$ with $0.00$ pp mAP@50 drift across all 1,587 test images (Chapter~\ref{chap:results}).
 
 \subsection{Spatial Coordinate Encoding (CoordConv) and CCTV Perspective Priors}
 
@@ -210,9 +210,10 @@ Table~\ref{tab:ch3_system_comparison} compares commercial VMS platforms, publish
 \centering
 \caption{Multi-Dimensional Comparison of Commercial VMS Platforms, Published Academic Helmet Detectors, and AEGIS-CCTV Edge VMS v3.0.}
 \label{tab:ch3_system_comparison}
-\small
+\scriptsize
+\setlength{\tabcolsep}{4pt}
 \resizebox{\textwidth}{!}{%
-\renewcommand{\arraystretch}{1.16}
+\renewcommand{\arraystretch}{1.14}
 \begin{tabular}{|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{2.9cm}|}
 \hline
 \rowcolor{slatehdr}
@@ -228,7 +229,6 @@ YOLO-DCRCF (Zhao 2025~\cite{zhao2025yolodcrcf}) & 2-class SHWD / power grid & St
 \hline
 YOLOv8-CGS / RFAConv (2025--2026~\cite{wu2025advancing,wang2026yolov11ncoalmine}) & 2-class helmet/head & Standard HSV jitter & Single backbone & No VMS, no Docker, no load test & None \\
 \hline
-\rowcolor{tblhl}
 \textbf{AEGIS-CCTV Edge VMS v3.0 (Ours -- V1 + V2)} & \textbf{5-cls GDUT + 2-cls SHWD \& HHW (V1)} & \textbf{SHA-256 dedup (3,168 clean) + \texttt{hsv\_h/s=0}} & \textbf{Dual-backbone (A0--A6) + unified B1/B2 + 3-seed V1} & \textbf{6-Container Docker VMS, Agnostic NMS, Re-ID, TG/Zalo} & \textbf{GitHub CI (\texttt{ruff}), 151 \texttt{pytest} (95 CI), 501/261 RPS, Grafana} \\
 \hline
 \end{tabular}
