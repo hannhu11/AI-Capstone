@@ -1,17 +1,17 @@
 \chapter{Results and Discussion}
 \label{chap:results}
 
-This chapter reports experimental results across four tracks: controlled six-generation Stage 1 backbone selection (YOLOv8s--YOLO26s) alongside unified \texttt{ce2a883e} baseline reproductions (B1, B2) from all 15 public Kaggle notebooks (\ref{app:kaggle_catalog}); dual-backbone configurations A0--A6 on GDUT-HWD validation (316) and official test (1,587) plus three-seed Proposed V1 (\texttt{SHWD\_V1}); RTX 3050 inference optimization, \nolinkurl{RepConv.switch_to_deploy()} parity, full 1,587-image precision and class-agnostic NMS verification, paired 1080p VMS + Re-ID, multi-stream profiling, and 10-video/3,000-frame stability runs on canonical weights (\texttt{21866da3 $\to$ d422dd1d}); and software QA (151/151 local CPU \texttt{pytest}; 94 passed, 1 skipped GitHub Actions CI), Dual Load Tests, and failure analysis. Validation and official test splits stay separated throughout.
+This chapter reports experimental results across four tracks: controlled six-generation Stage 1 backbone selection (YOLOv8s--YOLO26s) alongside unified five-class baseline reproductions (B1, B2) from all 15 public Kaggle notebooks (\ref{app:kaggle_catalog}); dual-backbone configurations A0--A6 on GDUT-HWD validation (316) and official test (1,587) plus three-seed Proposed V1 (\texttt{SHWD\_V1}); RTX 3050 inference optimization, \nolinkurl{RepConv.switch_to_deploy()} parity, full 1,587-image precision and class-agnostic NMS verification, paired 1080p VMS + Re-ID, multi-stream profiling, and 10-video/3,000-frame stability runs on the deployed A6 weights; and software QA (151/151 local CPU \texttt{pytest}; 94 passed, 1 skipped GitHub Actions CI), Dual Load Tests, and failure analysis. Validation and official test splits stay separated throughout.
 
 \section{Results and Analysis}
 
 \subsection{Multi-Generation Stock Backbone Selection on GDUT-HWD Stage 1}
 
-Before branching into Stage 2 architectural modifications, six small-scale stock YOLO generations (YOLOv8s~\cite{jocher2023yolov8}, YOLOv9s~\cite{wang2024yolov9}, YOLOv10s~\cite{wang2024yolov10}, YOLO11s~\cite{ultralytics2024yolo11}, YOLO12s~\cite{tian2025yolov12}, and NMS-free YOLO26s~\cite{ultralytics2026yolo26}) were screened on the deduplicated GDUT-HWD Stage 1 split (\texttt{ce2a883e}, 1,265 train / 316 val / 1,587 test) under identical hyperparameters (24/24 matched \texttt{args.yaml} keys: AdamW \texttt{lr0 = 3e-4}, \texttt{batch = 16}, \texttt{seed = 3407}, dual-T4 DDP, Ultralytics \texttt{8.4.115}, PyTorch \texttt{2.11.0+cu130}). Re-evaluating the canonical \texttt{nvthanh2004} Stage 1 checkpoints (\texttt{YOLOv8s} \texttt{f55c0430...}, \texttt{YOLO11s} \texttt{c42dba9e...}) inside this harness confirmed exact $0.00$ pp validation reproduction drift. Table~\ref{tab:ch6_backbone_selection} reports all six generations under the same isolated Tesla T4 batch-1 timing protocol.
+Before branching into Stage 2 architectural modifications, six small-scale stock YOLO generations (YOLOv8s~\cite{jocher2023yolov8}, YOLOv9s~\cite{wang2024yolov9}, YOLOv10s~\cite{wang2024yolov10}, YOLO11s~\cite{ultralytics2024yolo11}, YOLO12s~\cite{tian2025yolov12}, and NMS-free YOLO26s~\cite{ultralytics2026yolo26}) were screened on the deduplicated GDUT-HWD Stage 1 split (1,265 train / 316 val / 1,587 test) under identical hyperparameters (24/24 matched \texttt{args.yaml} keys: AdamW \texttt{lr0 = 3e-4}, \texttt{batch = 16}, \texttt{seed = 3407}, dual-T4 DDP, Ultralytics \texttt{8.4.115}, PyTorch \texttt{2.11.0+cu130}). Re-evaluating the trained Stage 1 YOLOv8s and YOLO11s checkpoints inside this harness confirmed exact $0.00$ pp validation reproduction drift. Table~\ref{tab:ch6_backbone_selection} reports all six generations under the same isolated Tesla T4 batch-1 timing protocol.
 
 \begin{table}[htbp]
 \centering
-\caption{Controlled Six-Generation Stock Backbone Selection on Deduplicated GDUT-HWD Stage 1 (\texttt{ce2a883e}, 24/24 Matched Hyperparameters, Ultralytics \texttt{8.4.115}).}
+\caption{Controlled Six-Generation Stock Backbone Selection on Deduplicated GDUT-HWD Stage 1 (24/24 Matched Hyperparameters, Ultralytics \texttt{8.4.115}).}
 \label{tab:ch6_backbone_selection}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.13}
@@ -28,7 +28,7 @@ YOLOv10s & 73 & 8.07M & 24.91 & 90.91 / 60.09 & 88.70 / 79.42 & 86.68 / 56.57 & 
 YOLO12s & 97 & 9.26M & 23.49 & \textbf{92.68} / 61.52 & \textbf{91.70} / 82.34 & 88.70 / 58.46 & 82.86 / 74.98 & 16.55 / 60.4 & 15.02 / 66.6 \\ \hline
 YOLO26s (NMS-free) & 70 & 9.95M & 22.76 & 92.33 / 61.96 & 89.24 / 81.30 & \textbf{88.92 / 58.87} & \textbf{85.86 / 80.22} & 13.53 / 73.9 & 11.05 / 90.5 \\ \hline
 \end{tabular}}
-\vspace{2pt}\par\noindent\scriptsize\raggedright\textit{Note:} $^*$Pre-\texttt{fuse()} parameter counts from \nolinkurl{sandbox_gdut_v2_stage1_comparison.csv} (e.g., YOLO26s fuses to 9,465,954 parameters on SHWD). T4 latency measures isolated fused \texttt{batch=1} PyTorch forward time (50 warmup, 200 timed iterations). Official Stage 1 \texttt{YOLOv8s} (\texttt{f55c0430}) and \texttt{YOLO11s} (\texttt{c42dba9e}) reproduced Val mAP@50/50--95 with exact $0.00$ pp drift; \texttt{YOLOv9s/10s/12s/26s} converged via early stopping (\texttt{patience=50}).
+\vspace{2pt}\par\noindent\scriptsize\raggedright\textit{Note:} $^*$Pre-\texttt{fuse()} parameter counts from \nolinkurl{sandbox_gdut_v2_stage1_comparison.csv} (e.g., YOLO26s fuses to 9,465,954 parameters on SHWD). T4 latency measures isolated fused \texttt{batch=1} PyTorch forward time (50 warmup, 200 timed iterations). Official Stage 1 \texttt{YOLOv8s} and \texttt{YOLO11s} checkpoints reproduced Val mAP@50/50--95 with exact $0.00$ pp drift; \texttt{YOLOv9s/10s/12s/26s} converged via early stopping (\texttt{patience=50}).
 \end{table}
 
 Table~\ref{tab:ch6_backbone_selection} justifies selecting YOLO11s as the primary backbone and retaining YOLOv8s as the secondary control across three criteria. First, YOLO11s delivers the best accuracy--efficiency balance among NMS-based architectures: it ranks first in computational efficiency (21.68 GFLOPs), fastest in T4 FP32 latency (12.59 ms / 79.4 FPS), and highest in overall Test Recall (82.83\%) while outperforming stock YOLOv8s, YOLOv9s, YOLOv10s, and YOLO12s on Official Test mAP@50 (88.81\% / 58.46\%). After Stage 2 upgrades (Tables~\ref{tab:ch6_unified_cmp} and~\ref{tab:ch6_test_y11}), both Proposed V2 A1 (89.76\% / 59.08\%) and V2 A6 (88.94\% / 58.08\%) exceed stock YOLO26s on Official Test mAP@50. Second, YOLOv8s achieves the fastest T4 FP16 throughput across all six generations (6.53 ms / 153.2 FPS, running $1.69\times$ faster than YOLO26s, $2.30\times$ faster than YOLO12s, and $2.94\times$ faster than YOLOv9s), serves as a pure-CNN (\texttt{C2f}) control without self-attention, and preserves exact backbone symmetry with reproduced SOTA baseline B2 (Song et al.~\cite{song2024improved}). Third, although end-to-end YOLO26s edges stock YOLO11s by $+0.11$ pp Test mAP@50 (88.92\% / 58.87\%) with strong in-domain \texttt{none} detection (85.86\% AP@50, 80.22\% Recall), we deliberately do not replace YOLO11s with stock YOLO26s for three concrete reasons: (a) fused T4 FP16 latency is $+20.4\%$ slower than YOLO11s (11.05 ms vs.\ 9.18 ms) and $+69.4\%$ slower than YOLOv8s; (b) on zero-shot HHW cross-domain transfer (Table~\ref{tab:ch6_v1_shwd_hhw}), YOLO26s drops by $-2.84$ pp two-class mAP@50 (92.79\% vs.\ 95.63\% for V1 A0) due to a $-5.93$ pp collapse in bare-head \texttt{person} AP@50 (88.69\% vs.\ 94.62\%); and (c) its NMS-free, DFL-free detection head is incompatible with our runtime Class-Agnostic NMS layer (which eliminates all 169 cross-class overlapping pairs in production) and breaks controlled architectural parity against SOTA baselines B1 and B2.
@@ -37,7 +37,7 @@ Table~\ref{tab:ch6_backbone_selection} justifies selecting YOLO11s as the primar
 
 \subsection{Unified GDUT-HWD Stage 1 SOTA Baselines Comparison (B1 \& B2)}
 
-Table~\ref{tab:ch6_b1_b2_paper_vs_gdut} contrasts published two-class SHWD metrics from Zhao et al.~\cite{zhao2025yolodcrcf} (B1) and Song et al.~\cite{song2024improved} (B2) against our five-class GDUT-HWD reproductions under 48 matched Stage 2 hyperparameters (\nolinkurl{stage2_recipe_audit.csv}: \texttt{imgsz=640}, \texttt{batch=16}, \texttt{seed=3407}, AdamW, \texttt{lr0=1e-4}, \texttt{ce2a883e}). All head-to-head architecture comparisons are evaluated strictly inside the unified comparator (Table~\ref{tab:ch6_unified_cmp}, Figure~\ref{fig:ch6_v2_baselines_vs_a6}).
+Table~\ref{tab:ch6_b1_b2_paper_vs_gdut} contrasts published two-class SHWD metrics from Zhao et al.~\cite{zhao2025yolodcrcf} (B1) and Song et al.~\cite{song2024improved} (B2) against our five-class GDUT-HWD reproductions under 48 matched Stage 2 hyperparameters (\nolinkurl{stage2_recipe_audit.csv}: \texttt{imgsz=640}, \texttt{batch=16}, \texttt{seed=3407}, AdamW, \texttt{lr0=1e-4}, deduplicated split). All head-to-head architecture comparisons are evaluated strictly inside the unified comparator (Table~\ref{tab:ch6_unified_cmp}, Figure~\ref{fig:ch6_v2_baselines_vs_a6}).
 
 \begin{table}[htbp]
 \centering
@@ -57,18 +57,18 @@ Table~\ref{tab:ch6_b1_b2_paper_vs_gdut} contrasts published two-class SHWD metri
 \end{tabular}}
 \end{table}
 
-On Official Test (1,587 images; isolated T4 FP32 $B=1$ forward timing, 30 iters / 10 warmup), Proposed V2 (\texttt{A6\_yolo11s}) reaches 88.94\% mAP@50 and 58.08\% mAP@50--95 (87.08\% macro F1, 9,476,783 fused parameters, 15.207 ms), surpassing B1 by $+4.09$ / $+3.31$ pp ($+7.80$ pp overall recall) and B2 by $+1.43$ / $+1.50$ pp (deltas computed from unrounded values in \nolinkurl{comparison_test.csv}) while using 41.8\% fewer parameters and 32.1\% lower T4 latency than B2. \texttt{A6\_yolov8s} (88.37\% / 57.37\%) also exceeds both baselines. Two structural factors explain these gaps: (1) B1 transfer shock, as stock YOLO11n Stage 1 (\texttt{2c8b5c63...}) achieves 90.94\% / 58.63\% val mAP (\texttt{none} AP50 86.94\%, R 76.50\%), whereas inserting four uninitialized SBA and two DCNv2 blocks allows only 26.22\% parameter transfer (1,783,391 / 6,802,005; 78 fresh tensors), dropping val mAP to 88.27\% / 57.46\% and Test \texttt{none} Recall to 68.0\%; and (2) B2 parameter bloat, where despite transferring 65.17\% (10,612,223 / 16,284,863), DWR + ASPP inflates deployment size to 16.28M and slows T4 inference to 22.396 ms, while the fixed $0.5 \cdot \mathrm{NWD}$ term contributes to softer high-IoU localization (\texttt{none} AP50--95 $51.3\%$ vs.\ A6's $53.4\%$). On \texttt{A6\_yolo11s}, \nolinkurl{RepConv.switch_to_deploy()} removes 300,992 parameters ($9,788,575 \to 9,487,583$) and \texttt{model.fuse()} folds 10,800 Conv+BN affine parameters to yield the 9,476,783 fused count in Table~\ref{tab:ch6_unified_cmp}.
+On Official Test (1,587 images; isolated T4 FP32 $B=1$ forward timing, 30 iters / 10 warmup), Proposed V2 (\texttt{A6\_yolo11s}) reaches 88.94\% mAP@50 and 58.08\% mAP@50--95 (87.08\% macro F1, 9,476,783 fused parameters, 15.207 ms), surpassing B1 by $+4.09$ / $+3.31$ pp ($+7.80$ pp overall recall) and B2 by $+1.43$ / $+1.50$ pp (deltas computed from unrounded values in \nolinkurl{comparison_test.csv}) while using 41.8\% fewer parameters and 32.1\% lower T4 latency than B2. \texttt{A6\_yolov8s} (88.37\% / 57.37\%) also exceeds both baselines. Two structural factors explain these gaps: (1) B1 transfer shock, as stock YOLO11n Stage 1 achieves 90.94\% / 58.63\% val mAP (\texttt{none} AP50 86.94\%, R 76.50\%), whereas inserting four uninitialized SBA and two DCNv2 blocks allows only 26.22\% parameter transfer (1,783,391 / 6,802,005; 78 fresh tensors), dropping val mAP to 88.27\% / 57.46\% and Test \texttt{none} Recall to 68.0\%; and (2) B2 parameter bloat, where despite transferring 65.17\% (10,612,223 / 16,284,863), DWR + ASPP inflates deployment size to 16.28M and slows T4 inference to 22.396 ms, while the fixed $0.5 \cdot \mathrm{NWD}$ term contributes to softer high-IoU localization (\texttt{none} AP50--95 $51.3\%$ vs.\ A6's $53.4\%$). On \texttt{A6\_yolo11s}, \nolinkurl{RepConv.switch_to_deploy()} removes 300,992 parameters ($9,788,575 \to 9,487,583$) and \texttt{model.fuse()} folds 10,800 Conv+BN affine parameters to yield the 9,476,783 fused count in Table~\ref{tab:ch6_unified_cmp}.
 
 \begin{table}[htbp]
 \centering
-\caption{Unified \texttt{ce2a883e} Stage 1 Comparator: Baselines B1/B2 vs. Proposed V2 (A6) on GDUT Val (316) and Official Test (1,587).}
+\caption{Unified GDUT-HWD Stage 1 Comparator: Baselines B1/B2 vs. Proposed V2 (A6) on GDUT Val (316) and Official Test (1,587).}
 \label{tab:ch6_unified_cmp}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.14}
 \begin{tabular}{|l|r|r|r|c|c|c|c|}
 \hline
 \rowcolor{slatehdr}
-\textbf{Model (\texttt{ce2a883e})} & \textbf{Train Params} & \textbf{Deploy Fused} & \textbf{T4 FP32} & \textbf{Val mAP@50 / 50--95} & \textbf{Test P / R (\%)} & \textbf{Test mAP@50 / 50--95} & \textbf{Test \texttt{none} AP50 / 50--95} \\
+\textbf{Model (GDUT-HWD)} & \textbf{Train Params} & \textbf{Deploy Fused} & \textbf{T4 FP32} & \textbf{Val mAP@50 / 50--95} & \textbf{Test P / R (\%)} & \textbf{Test mAP@50 / 50--95} & \textbf{Test \texttt{none} AP50 / 50--95} \\
 \hline
 \textbf{B1: YOLO11n-DCRCF} & 6,802,005 & 6,796,045 & \textbf{11.048 ms} & 88.27 / 57.46 & 90.17 / 76.48 & 84.85 / 54.77 (F1 82.68) & 78.3 / 48.5 (R 68.0) \\ \hline
 \textbf{B2: YOLOv8s-DWR-NWD} & 16,284,863 & 16,275,615 & 22.396 ms & 91.46 / 60.08 & 89.58 / 81.85 & 87.51 / 56.59 (F1 85.50) & 82.7 / 51.3 (R 76.9) \\ \hline
@@ -81,13 +81,13 @@ On Official Test (1,587 images; isolated T4 FP32 $B=1$ forward timing, 30 iters 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/fig_v2_baselines_vs_a6_comparison.png}
-\caption[Unified \texttt{ce2a883e} SOTA Comparison on GDUT-HWD Official Test (1,587 Images)]{Unified \texttt{ce2a883e} SOTA comparison on GDUT-HWD Official Test (1,587 images): (a) Test mAP@50, mAP@50--95, and Macro F1; (b) Fused parameters, T4 FP32 median latency, and bare-head (\texttt{none}) AP@50/AP@50--95.}
+\caption[Unified SOTA Comparison on GDUT-HWD Official Test (1,587 Images)]{Unified SOTA comparison on GDUT-HWD Official Test (1,587 images): (a) Test mAP@50, mAP@50--95, and Macro F1; (b) Fused parameters, T4 FP32 median latency, and bare-head (\texttt{none}) AP@50/AP@50--95.}
 \label{fig:ch6_v2_baselines_vs_a6}
 \end{figure}
 
 \subsection{Configuration Comparison (A0--A6 on YOLO11s \& YOLOv8s)}
 
-All 14 checkpoints (A0/S1 and A1--A6 $\times 2$ backbones) share digest \texttt{ce2a883e...} and \texttt{seed = 3407}. Validation results come from \nolinkurl{run_manifest.json} (\texttt{val\_check}, 316 images; Tables~\ref{tab:ch6_val_y11}--\ref{tab:ch6_val_deltas}), while Official Test results come from \nolinkurl{GDUT_final_test_evaluation.ipynb} (1,587 images; Tables~\ref{tab:ch6_test_y11}--\ref{tab:ch6_test_deltas}, Figure~\ref{fig:ch6_ablation_val_test}). Using unrounded 4-decimal percentages from \nolinkurl{test_evaluation/summary.csv} resolves the 1-decimal tie on single-seed 3407 for YOLOv8s (A1 88.7328\% / 57.7618\% vs.\ A3 88.7305\% / 57.1614\%): YOLO11s A1 peaks internally (89.7616\% / 59.0804\%), followed by V2 A6 (YOLO11s) (88.9379\% / 58.0825\%) and YOLOv8s A1 (88.7328\% / 57.7618\%), all ahead of B1 ($84.85\%$) and B2 ($87.51\%$).
+All 14 checkpoints (A0/S1 and A1--A6 $\times 2$ backbones) share the identical deduplicated GDUT-HWD manifest and \texttt{seed = 3407}. Validation results come from \nolinkurl{run_manifest.json} (\texttt{val\_check}, 316 images; Tables~\ref{tab:ch6_val_y11}--\ref{tab:ch6_val_deltas}), while Official Test results come from \nolinkurl{GDUT_final_test_evaluation.ipynb} (1,587 images; Tables~\ref{tab:ch6_test_y11}--\ref{tab:ch6_test_deltas}, Figure~\ref{fig:ch6_ablation_val_test}). Using unrounded 4-decimal percentages from \nolinkurl{test_evaluation/summary.csv} resolves the 1-decimal tie on single-seed 3407 for YOLOv8s (A1 88.7328\% / 57.7618\% vs.\ A3 88.7305\% / 57.1614\%): YOLO11s A1 peaks internally (89.7616\% / 59.0804\%), followed by V2 A6 (YOLO11s) (88.9379\% / 58.0825\%) and YOLOv8s A1 (88.7328\% / 57.7618\%), all ahead of B1 ($84.85\%$) and B2 ($87.51\%$).
 
 \begin{table}[htbp]
 \centering
@@ -296,7 +296,7 @@ Table~\ref{tab:ch6_init_epochs} and Figure~\ref{fig:ch6_init_epochs} confirm tha
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.90\textwidth]{figures/a6_yolo11s_results.png}
-\caption[Authentic Kaggle Stage 2 Loss and Metric Curves (\texttt{results.png}) for GDUT A6 YOLO11s]{Raw Kaggle Stage 2 loss and metric curves (\texttt{results.png}) for GDUT A6 YOLO11s (\texttt{ce2a883e...}), showing rapid recovery from epoch-0 C2PSA replacement and early stopping at epoch 66.}
+\caption[Kaggle Stage 2 Loss and Metric Curves (\texttt{results.png}) for GDUT A6 YOLO11s]{Raw Kaggle Stage 2 loss and metric curves (\texttt{results.png}) for GDUT A6 YOLO11s, showing rapid recovery from epoch-0 C2PSA replacement and early stopping at epoch 66.}
 \label{fig:ch6_a6_curves}
 \end{figure}
 
@@ -324,7 +324,7 @@ Table~\ref{tab:ch6_init_epochs} and Figure~\ref{fig:ch6_init_epochs} confirm tha
   \includegraphics[width=\textwidth]{figures/a1_yolo11s_test_cm.png}
   \caption{A1 YOLO11s Official Test Confusion Matrix}
 \end{subfigure}
-\caption[Authentic Kaggle Official Test PR Curves and Normalized Confusion Matrices (A6 vs. A1)]{Controlled same-split Official Test (1,587 images; \texttt{conf=0.25}, \texttt{iou=0.45}, class-wise NMS; columns=True, rows=Predicted) PR curves and normalized confusion matrices. At this threshold, A6 exhibits tighter inter-color leakage ($2\%\text{--}7\%$; diagonal recall $74\%\text{--}81\%$) than A1 ($1\%\text{--}12\%$; diagonal recall $72\%\text{--}84\%$), while A1 holds higher area-under-PR ($89.8\%$ vs. $88.9\%$). Both models show $0.08$ \texttt{none}$\to$background miss rate, with \texttt{none} accounting for $0.24$ (A6) and $0.26$ (A1) of background false positives.}
+\caption[Kaggle Official Test PR Curves and Normalized Confusion Matrices (A6 vs. A1)]{Controlled same-split Official Test (1,587 images; \texttt{conf=0.25}, \texttt{iou=0.45}, class-wise NMS; columns=True, rows=Predicted) PR curves and normalized confusion matrices. At this threshold, A6 exhibits tighter inter-color leakage ($2\%\text{--}7\%$; diagonal recall $74\%\text{--}81\%$) than A1 ($1\%\text{--}12\%$; diagonal recall $72\%\text{--}84\%$), while A1 holds higher area-under-PR ($89.8\%$ vs. $88.9\%$). Both models show $0.08$ \texttt{none}$\to$background miss rate, with \texttt{none} accounting for $0.24$ (A6) and $0.26$ (A1) of background false positives.}
 \label{fig:ch6_test_curves}
 \end{figure}
 
@@ -341,7 +341,7 @@ Table~\ref{tab:ch6_init_epochs} and Figure~\ref{fig:ch6_init_epochs} confirm tha
   \includegraphics[width=\textwidth]{figures/a1_yolo11s_test_pred0.jpg}
   \caption{A1 YOLO11s Official Test Predictions (\texttt{test\_batch0})}
 \end{subfigure}
-\caption[Authentic Qualitative Five-Class Predictions on GDUT Official Test (A6 vs. A1)]{Same-split qualitative five-class predictions from \nolinkurl{gdut-final-test-evaluation} (\texttt{test\_evaluation/\{A6,A1\}\_yolo11s/val\_batch0\_pred.jpg}, 1,587-image Official Test split) showing multi-color helmet and bare-head detection across dense scaffolding.}
+\caption[Qualitative Five-Class Predictions on GDUT Official Test (A6 vs. A1)]{Same-split qualitative five-class predictions from \nolinkurl{gdut-final-test-evaluation} (\texttt{test\_evaluation/\{A6,A1\}\_yolo11s/val\_batch0\_pred.jpg}, 1,587-image Official Test split) showing multi-color helmet and bare-head detection across dense scaffolding.}
 \label{fig:ch6_qual_preds}
 \end{figure}
 
@@ -394,15 +394,15 @@ YOLO26s (Seed 42 ref$^\dagger$) & 9,465,954 & 11.15 / 89.7 & \textbf{95.10} & \t
 \begin{tabular}{|l|l|r|r|r|r|l|}
 \hline
 \rowcolor{slatehdr}
-\textbf{System / Baseline} & \textbf{Isolated Evaluation Track} & \textbf{Deploy Params} & \textbf{T4 Latency} & \textbf{mAP@50 (\%)} & \textbf{mAP@50--95 (\%)} & \textbf{Verified Engineering Takeaway} \\
+\textbf{System / Baseline} & \textbf{Isolated Evaluation Track} & \textbf{Deploy Params} & \textbf{T4 Latency} & \textbf{mAP@50 (\%)} & \textbf{mAP@50--95 (\%)} & \textbf{Key Finding} \\
 \hline
-\textbf{B1: YOLO11n-DCRCF} & GDUT 5-Cls Test (\texttt{ce2a883e}) & 6,796,045 & 11.048 ms (B=1 FP32) & 84.85 & 54.77 & Low transfer (\texttt{26.22\%}), weak \texttt{none} (\texttt{78.3\%}) \\ \hline
-\textbf{B2: YOLOv8s-DWR-NWD} & GDUT 5-Cls Test (\texttt{ce2a883e}) & 16,275,615 & 22.396 ms (B=1 FP32) & 87.51 & 56.59 & Bloated weights \& slowest T4 latency \\ \hline
+\textbf{B1: YOLO11n-DCRCF} & GDUT 5-Cls Test & 6,796,045 & 11.048 ms (B=1 FP32) & 84.85 & 54.77 & Low transfer (\texttt{26.22\%}), weak \texttt{none} (\texttt{78.3\%}) \\ \hline
+\textbf{B2: YOLOv8s-DWR-NWD} & GDUT 5-Cls Test & 16,275,615 & 22.396 ms (B=1 FP32) & 87.51 & 56.59 & Bloated weights \& slowest T4 latency \\ \hline
 \textbf{Proposed V1 (\texttt{A2 Edge})} & SHWD / HHW 2-Cls (\texttt{3 seeds}) & 9,427,766 & 13.55 ms (FP16) & 94.30 / \textbf{95.78} & 61.61 / \textbf{56.48} & Fastest FP16, $4.7\times$ lower HHW SD \\ \hline
 \textbf{Proposed V1 (\texttt{A4 Full})} & SHWD / HHW 2-Cls (\texttt{3 seeds}) & 10,740,024 & 16.25 ms (FP16) & 94.18 / 95.69 & 61.33 / 56.25 & Peak Hat-Only HHW (\texttt{96.72 $\pm$ 0.09\%}) \\ \hline
-\textbf{Proposed V2 (\texttt{A1 Peak})} & GDUT 5-Cls Test (\texttt{ce2a883e}) & 9,414,735 & 7.5 ms$^\dagger$ (B=16 AMP) & \textbf{89.76} & \textbf{59.08} & Color-safe HardAug + \texttt{mixup=0.1} champion \\ \hline
+\textbf{Proposed V2 (\texttt{A1 Peak})} & GDUT 5-Cls Test & 9,414,735 & 7.5 ms$^\dagger$ (B=16 AMP) & \textbf{89.76} & \textbf{59.08} & Color-safe HardAug + \texttt{mixup=0.1} champion \\ \hline
 \rowcolor{tblhl}
-\textbf{Proposed V2 (\texttt{A6 Primary})} & \textbf{GDUT 5-Cls Test (\texttt{ce2a883e})} & \textbf{9,476,783} & \textbf{15.207 ms} (B=1 FP32) & \textbf{88.94} & \textbf{58.08} & \textbf{Beats B1 (+4.09 pp) \& B2 (+1.43 pp, $-41.8\%$ params)} \\ \hline
+\textbf{Proposed V2 (\texttt{A6 Primary})} & \textbf{GDUT 5-Cls Test} & \textbf{9,476,783} & \textbf{15.207 ms} (B=1 FP32) & \textbf{88.94} & \textbf{58.08} & \textbf{Beats B1 (+4.09 pp) \& B2 (+1.43 pp, $-41.8\%$ params)} \\ \hline
 \end{tabular}}
 \vspace{2pt}\par\noindent\scriptsize\raggedright\textit{Timing Note:} $^\dagger$\texttt{V2 (A1 Peak)} uses Ultralytics \texttt{batch=16} AMP inference (where unfused A6 measured \texttt{9.2 ms}), whereas comparator rows measure isolated \texttt{batch=1} FP32 forward latency.
 \end{table}
@@ -411,13 +411,13 @@ YOLO26s (Seed 42 ref$^\dagger$) & 9,465,954 & 11.15 / 89.7 & \textbf{95.10} & \t
 
 \subsection{Edge Inference Optimization and RTX 3050 Hardware Profiling}
 
-All four edge benchmarks below execute on the identical deployed checkpoint \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt} (\texttt{d422dd1d...}) exported directly from canonical Kaggle Run A6 (\texttt{21866da3...}) on an NVIDIA GeForce RTX 3050 Laptop GPU (4 GB VRAM, PyTorch \texttt{2.0.0+cu118}, Ultralytics \texttt{8.3.91}).
+All four edge benchmarks below execute on the identical deployed checkpoint \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt} exported directly from Kaggle Run A6 (\texttt{best.pt}) on an NVIDIA GeForce RTX 3050 Laptop GPU (4 GB VRAM, PyTorch \texttt{2.0.0+cu118}, Ultralytics \texttt{8.3.91}).
 
 \noindent\textbf{Detector Optimization Ladder (Table~\ref{tab:ch6_opt_ladder}):} Vectorizing BiFormerBlockLite via \texttt{torch.gather}, fusing RepConv, enabling CUDA AMP FP16, and micro-batching ($N=4$) cut isolated $640 \times 640$ detector latency from 12.16 ms (82.3 FPS) to 6.96 ms/frame (143.7 FPS, $1.75\times$ GPU speedup; $37.8\times$ vs.\ 4-thread CPU), with zero sample box-count drift (mean conf diff $0.00029$ at $B=1$, $0.00022$ at $N=4$), followed by full 1,587-image precision and cuDNN 8.7.0 stability verification in Table~\ref{tab:ch6_fulltest_precision_nms}.
 
 \begin{table}[htbp]
 \centering
-\caption{Before vs. After Detector-Only Inference Optimization on Canonical Rep-YOLO11s-GDUT-A6 (\texttt{21866da3 $\to$ d422dd1d}, RTX 3050, $640 \times 640$).}
+\caption{Before vs. After Detector-Only Inference Optimization on Deployed Rep-YOLO11s-GDUT-A6 (RTX 3050, $640 \times 640$).}
 \label{tab:ch6_opt_ladder}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.14}
@@ -435,11 +435,11 @@ CPU Reference (4-Thread) & CPU FP32 & 1 & 263.12 & 3.8 & 0.0 & $0.05\times$ & CP
 \end{tabular}}
 \end{table}
 
-\noindent\textbf{Dedicated \nolinkurl{RepConv.switch_to_deploy()} Verification (Table~\ref{tab:ch6_repconv_deploy}):} Directly profiling canonical \texttt{21866da3...} before and after collapsing all six stride-2 RepConv layers (\texttt{1, 3, 5, 7, 17, 20}) under strict IEEE FP32 (\texttt{allow\_tf32 = False}, 20 warmup + 80 timed iters, \nolinkurl{gdut_a6_switch_to_deploy_benchmark.json}) confirms $-300,992$ parameters ($9,788,575 \to 9,487,583$, plus $-10,800$ Conv+BN affine parameters via \texttt{model.fuse()} to reach 9,476,783), tight $1 \times 9 \times 8400$ output equivalence (mean diff $4.20 \times 10^{-6}$, max diff $7.93 \times 10^{-4}$), and wall-clock speedups of $-5.1\%$ in strict FP32 ($20.206 \to 19.177$ ms, $49.49 \to 52.15$ FPS) and $-13.8\%$ in CUDA AMP FP16 ($11.321 \to 9.754$ ms, $88.34 \to 102.52$ FPS). Note that Table~\ref{tab:ch6_repconv_deploy} ($19.177$ ms) exceeds Table~\ref{tab:ch6_opt_ladder} \texttt{After-1} ($11.67$ ms) because the latter uses PyTorch's default \texttt{allow\_tf32=True} (a $-4.25$ ms difference measured directly in Table~\ref{tab:ch6_e2e_paired}).
+\noindent\textbf{Dedicated \nolinkurl{RepConv.switch_to_deploy()} Verification (Table~\ref{tab:ch6_repconv_deploy}):} Directly profiling trained A6 \texttt{best.pt} before and after collapsing all six stride-2 RepConv layers (\texttt{1, 3, 5, 7, 17, 20}) under strict IEEE FP32 (\texttt{allow\_tf32 = False}, 20 warmup + 80 timed iters, \nolinkurl{gdut_a6_switch_to_deploy_benchmark.json}) confirms $-300,992$ parameters ($9,788,575 \to 9,487,583$, plus $-10,800$ Conv+BN affine parameters via \texttt{model.fuse()} to reach 9,476,783), tight $1 \times 9 \times 8400$ output equivalence (mean diff $4.20 \times 10^{-6}$, max diff $7.93 \times 10^{-4}$), and wall-clock speedups of $-5.1\%$ in strict FP32 ($20.206 \to 19.177$ ms, $49.49 \to 52.15$ FPS) and $-13.8\%$ in CUDA AMP FP16 ($11.321 \to 9.754$ ms, $88.34 \to 102.52$ FPS). Note that Table~\ref{tab:ch6_repconv_deploy} ($19.177$ ms) exceeds Table~\ref{tab:ch6_opt_ladder} \texttt{After-1} ($11.67$ ms) because the latter uses PyTorch's default \texttt{allow\_tf32=True} (a $-4.25$ ms difference measured directly in Table~\ref{tab:ch6_e2e_paired}).
 
 \begin{table}[htbp]
 \centering
-\caption{Dedicated RTX 3050 Verification of \nolinkurl{RepConv.switch_to_deploy()} Across Six Stride-2 Blocks (layers 1, 3, 5, 7, 17, 20) on Canonical \texttt{GDUT\_A6\_YOLO11s} (\texttt{21866da3 $\to$ d422dd1d}).}
+\caption{Dedicated RTX 3050 Verification of \nolinkurl{RepConv.switch_to_deploy()} Across Six Stride-2 Blocks (layers 1, 3, 5, 7, 17, 20) on \texttt{GDUT\_A6\_YOLO11s}.}
 \label{tab:ch6_repconv_deploy}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.14}
@@ -462,7 +462,7 @@ Peak Allocated VRAM (FP32 / AMP FP16) & 179.59 / 226.75 MB & 179.59 / 233.23 MB 
 
 \begin{table}[htbp]
 \centering
-\caption{Five-Tier Paired End-to-End 1080p VMS + Non-Biometric Re-ID Benchmark on RTX 3050 (\texttt{21866da3 $\to$ d422dd1d}, \nolinkurl{gdut_vms_end2end_reid_benchmark.json}).}
+\caption{Five-Tier Paired End-to-End 1080p VMS + Non-Biometric Re-ID Benchmark on RTX 3050 (\nolinkurl{gdut_vms_end2end_reid_benchmark.json}).}
 \label{tab:ch6_e2e_paired}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.14}
@@ -480,11 +480,11 @@ Peak Allocated VRAM (FP32 / AMP FP16) & 179.59 / 226.75 MB & 179.59 / 233.23 MB 
 \end{tabular}}
 \end{table}
 
-\noindent\textbf{Strict FP32 Harness Reconciliation:} Table~\ref{tab:ch6_repconv_deploy} (19.177 ms) and Table~\ref{tab:ch6_e2e_paired} Tier 1 (16.10 ms) both execute under \texttt{TF32=False} on the same canonical checkpoint, but measure two distinct stages: \nolinkurl{scripts/export_gdut_a6_deploy.py} times raw \texttt{model(x)} immediately after \nolinkurl{RepConv.switch_to_deploy()} prior to Ultralytics \nolinkurl{model.fuse()} Conv+BN folding (9,487,583 params), whereas \nolinkurl{scripts/benchmark_gdut_vms_end2end.py} times \texttt{SafetyObjectDetector} after \nolinkurl{model.fuse()} folds all remaining Conv+BN affine layers (9,476,783 params).
+\noindent\textbf{Strict FP32 Harness Reconciliation:} Table~\ref{tab:ch6_repconv_deploy} (19.177 ms) and Table~\ref{tab:ch6_e2e_paired} Tier 1 (16.10 ms) both execute under \texttt{TF32=False} on the same deployed checkpoint, but measure two distinct stages: \nolinkurl{scripts/export_gdut_a6_deploy.py} times raw \texttt{model(x)} immediately after \nolinkurl{RepConv.switch_to_deploy()} prior to Ultralytics \nolinkurl{model.fuse()} Conv+BN folding (9,487,583 params), whereas \nolinkurl{scripts/benchmark_gdut_vms_end2end.py} times \texttt{SafetyObjectDetector} after \nolinkurl{model.fuse()} folds all remaining Conv+BN affine layers (9,476,783 params).
 
 \begin{table}[htbp]
 \centering
-\caption{End-to-End 1080p Batched Multi-Stream Profiling of Canonical Rep-YOLO11s-GDUT-A6 (\texttt{21866da3 $\to$ d422dd1d}) on RTX 3050 Under Safe Production TF32 FP32 and AMP FP16.}
+\caption{End-to-End 1080p Batched Multi-Stream Profiling of Deployed Rep-YOLO11s-GDUT-A6 on RTX 3050 Under Safe Production TF32 FP32 and AMP FP16.}
 \label{tab:ch6_multistream}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.12}
@@ -543,7 +543,7 @@ AMP FP16 Reference & 8 & \textbf{62.9} & 7.9  & 124.36 & 132.50 & 50.1 & 586.0 &
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/fig_gdut_optimization_and_multistream.png}
-\caption[Detector Optimization and Dual Concurrent Load Verification on RTX 3050 \& Docker]{Detector optimization and load verification on canonical \texttt{21866da3 $\to$ d422dd1d} weights: (a) RTX 3050 detector-only ($640\times 640$) speedup reaching 143.7 FPS ($6.96$ ms/frame, $1.75\times$ at $N=4$); (b) Dual load throughput comparing 4A In-Process ASGI (501.1 RPS) and 4B 6-Container Docker (225.2--260.8 RPS) at 0.0\% error.}
+\caption[Detector Optimization and Dual Concurrent Load Verification on RTX 3050 \& Docker]{Detector optimization and load verification on deployed Rep-YOLO11s-GDUT-A6 weights: (a) RTX 3050 detector-only ($640\times 640$) speedup reaching 143.7 FPS ($6.96$ ms/frame, $1.75\times$ at $N=4$); (b) Dual load throughput comparing 4A In-Process ASGI (501.1 RPS) and 4B 6-Container Docker (225.2--260.8 RPS) at 0.0\% error.}
 \label{fig:ch6_opt_load}
 \end{figure}
 
@@ -551,7 +551,7 @@ AMP FP16 Reference & 8 & \textbf{62.9} & 7.9  & 124.36 & 132.50 & 50.1 & 586.0 &
 
 \subsubsection{Full-Test Precision Parity, Class-Agnostic NMS, and Continuous Site Stability}
 
-To replace sample-level assumptions with complete empirical evidence, we evaluated the deployed checkpoint (\texttt{d422dd1d...}) across all 1,587 official GDUT-HWD test images (9,574 boxes) on the RTX 3050 workstation (PyTorch \texttt{2.0.0+cu118}, \texttt{cuDNN 8.7.0}, Ultralytics \texttt{8.3.91}), and executed a 10-video real construction site evaluation, a 3,000-frame continuous soak test, and three I/O fault-tolerance probes (Tables~\ref{tab:ch6_fulltest_precision_nms}--\ref{tab:ch6_site_soak_resilience}).
+To replace sample-level assumptions with complete empirical evidence, we evaluated the deployed checkpoint across all 1,587 official GDUT-HWD test images (9,574 boxes) on the RTX 3050 workstation (PyTorch \texttt{2.0.0+cu118}, \texttt{cuDNN 8.7.0}, Ultralytics \texttt{8.3.91}), and executed a 10-video real construction site evaluation, a 3,000-frame continuous soak test, and three I/O fault-tolerance probes (Tables~\ref{tab:ch6_fulltest_precision_nms}--\ref{tab:ch6_site_soak_resilience}).
 
 First, full-test reconciliation confirms exact six-decimal Precision/Recall parity against the official Kaggle Tesla T4 evaluation ($P=0.901942$, $R=0.842808$ locally vs.\ $0.901942 / 0.842807$ on Kaggle), with \nolinkurl{RepConv.switch_to_deploy()} yielding $\Delta \mathrm{mAP@50} = 0.000000$ against unfused \texttt{best.pt} (\texttt{0.898137} vs.\ \texttt{0.898137} at \texttt{batch=16, iou=0.60}). The $+0.695$ pp mAP@50 and $+1.494$ pp mAP@50--95 offset between local Strict FP32 ($89.63\% / 59.58\%$) and Kaggle ($88.94\% / 58.08\%$) arises solely from \texttt{compute\_ap} curve integration differences between Ultralytics \texttt{8.3.91} and \texttt{8.4.115}. Second, the production default TF32 FP32 matches Strict FP32 within $\Delta = -0.004$ pp mAP@50 ($0/30$ repeat spikes), whereas unguarded FP16 cuDNN kernels on \texttt{cuDNN 8.7.0} trigger intermittent forward spikes ($2/30$ runs up to $488.1$ px on an identical tensor), collapsing full-test mAP@50 to $58.94\%$ ($B=1$) and $52.62\%$ ($B=8$); disabling cuDNN FP16 kernels via the automatic \nolinkurl{cudnn.flags(enabled=False)} runtime guard eliminates all spikes ($0/30$) and restores $87.90\% / 58.00\%$ mAP. Third, enabling Class-Agnostic NMS (\texttt{agnostic\_nms=True}) at the VMS operating point (\texttt{conf=0.25, iou=0.45}) eliminates all 169 overlapping cross-class duplicate pairs across 144 images ($119$ color-vs.-color and $50$ helmet-vs.-\texttt{none}), cuts background false positives by $-17.49\%$ ($955 \to 788$), increases Micro-F1 by $+0.87$ pp ($86.22\% \to 87.09\%$), and raises \texttt{none} Precision by $+1.27$ pp ($+0.56$ pp F1) with 0.00 pp \texttt{none} Recall loss.
 
@@ -564,10 +564,10 @@ First, full-test reconciliation confirms exact six-decimal Precision/Recall pari
 \begin{tabular}{|l|r|r|r|r|l|}
 \hline
 \rowcolor{slatehdr}
-\textbf{Evaluation Mode / Protocol (1,587 Test Images)} & \textbf{mAP@50 (\%)} & \textbf{mAP@50--95 (\%)} & \textbf{Infer (ms)} & \textbf{Spikes (30$\times$)} & \textbf{Verified Full-Test Finding} \\
+\textbf{Evaluation Mode / Protocol (1,587 Test Images)} & \textbf{mAP@50 (\%)} & \textbf{mAP@50--95 (\%)} & \textbf{Infer (ms)} & \textbf{Spikes (30$\times$)} & \textbf{Key Finding} \\
 \hline
 \multicolumn{6}{|l|}{\textit{Part A: Precision Parity \& Fusion (\texttt{conf=0.001, iou=0.70, rect=True}, Ultralytics 8.3.91)}} \\ \hline
-Strict FP32 (\texttt{TF32=False}, Fused \texttt{d422dd1d}) & 89.63 & 59.58 & 13.19 & 0 / 30 & $\Delta \text{mAP@50}=0.000000$ vs.\ unfused; Kaggle $P/R$ exact to 6 dec. \\ \hline
+Strict FP32 (\texttt{TF32=False}, Fused A6) & 89.63 & 59.58 & 13.19 & 0 / 30 & $\Delta \text{mAP@50}=0.000000$ vs.\ unfused; Kaggle $P/R$ exact to 6 dec. \\ \hline
 \rowcolor{tblhl}
 \textbf{TF32 FP32 (Production Default, \texttt{TF32=True})} & \textbf{89.63} & \textbf{59.58} & \textbf{10.67} & \textbf{0 / 30} & \textbf{$\Delta = -0.004$ pp mAP@50 / $+0.004$ pp mAP@50--95 vs.\ FP32} \\ \hline
 Unguarded AMP FP16 (\texttt{cuDNN 8.7.0}, $B=1$ / $B=8$) & 58.94 / 52.62 & 37.76 / 33.74 & 23.62 / 9.09 & 2 / 30 & Stochastic cuDNN 8.7.0 FP16 kernel overflow (spikes up to 488 px) \\ \hline

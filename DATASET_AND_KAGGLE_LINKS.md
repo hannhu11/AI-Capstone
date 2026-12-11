@@ -26,7 +26,7 @@ All 15 notebooks below are publicly accessible on Kaggle (authored by Nguyen Van
 | 4 | Stage 2 Evaluation: A0 (Stage 1 Reference) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a0 |
 | 5 | Stage 2 Training: A1 (Color-Safe HardAug + Mixup) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a1 |
 | 6 | Stage 2 Training: A2 (+ CoordConv Stem) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a2 |
-| 7 | Stage 2 Training: A3 (+ Stride-2 RepConv: 6× YOLO11s / 7× YOLOv8s) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a3 |
+| 7 | Stage 2 Training: A3 (+ Stride-2 RepConv: 7× YOLO11s / 7× YOLOv8s) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a3 |
 | 8 | Stage 2 Training: A4 (+ Focal-EIoU Loss) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a4 |
 | 9 | Stage 2 Training: A5 (+ BiFormerBlockLite at P5) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a5 |
 | 10 | Stage 2 Training: A6 (Full Architecture) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a6 |
@@ -68,6 +68,6 @@ To support the six-generation Stage 1 stock backbone comparison on GDUT-HWD (`YO
 ## 5. Source Code, Model Weights, and Sample Test Video
 
 - **Public GitHub Repository:** https://github.com/hannhu11/AI-Capstone
-- **GitHub Release Assets (`v3.8.4`):** https://github.com/hannhu11/AI-Capstone/releases/tag/v3.8.4
+- **GitHub Release Assets (`v3.8.5`):** https://github.com/hannhu11/AI-Capstone/releases/tag/v3.8.5
 - **Deployed Model Weights:** `Others/Model_Weights_RepYOLO11s_GDUT_A6.zip` (contains fused `rep_yolo11s_gdut_a6_deploy.pt` ready for `AEGIS-CCTV Edge VMS`).
 - **Sample Construction Test Video:** `video_test/construction_site_workers_1080p.mp4` (`1920x1080`, `12.01 MB`, `4,548` frames) is included directly inside `Others/Source_Code.zip` and the GitHub repository so the VMS application can be run immediately after unpacking.

@@ -81,7 +81,7 @@ The 14-week schedule was organized into four overlapping sprints aligned with AI
 1.2 & GDUT-HWD Deduplication & Exact VOC-to-YOLO converter, SHA-256 pixel duplicate audit (6 \texttt{trainval} duplicates removed), \nolinkurl{dataset_manifest.json}. & Thanh & Weeks 2--3 (S1) \\ \hline
 1.3 & Color-Preserving HardAug & Offline Albumentations pipeline (\texttt{hsv\_h=0, hsv\_s=0}) generating 1,265 augmented images (2,530 Stage 2 total). & Thanh & Week 3 (S1) \\ \hline
 2.1 & Stage 1 Backbone Training & Stock YOLOv8s and YOLO11s on 1,265 base GDUT images (\texttt{lr0=0.0003}, \texttt{seed=3407}); A0 baseline. & Thanh & Weeks 4--5 (S2) \\ \hline
-2.2 & SOTA Reproduction (B1, B2) & Unified \texttt{ce2a883e} reproduction of YOLO11n-DCRCF and YOLOv8s-DWR-ASPP-NWD on GDUT Val (316) and Test (1,587). & Thanh & Weeks 5--6 (S2) \\ \hline
+2.2 & SOTA Reproduction (B1, B2) & Unified five-class reproduction of YOLO11n-DCRCF and YOLOv8s-DWR-ASPP-NWD on GDUT Val (316) and Test (1,587). & Thanh & Weeks 5--6 (S2) \\ \hline
 2.3 & Auxiliary Benchmark (\texttt{SHWD\_V1}) & Three-seed binary SHWD ablations (A0--A4), controlled YOLO baselines, and zero-shot HHW evaluation. & Nhu & Weeks 6--8 (S2--3) \\ \hline
 3.1 & Custom Modules \& Preflight & CoordConv, RepConv, BiFormerBlockLite, Focal-EIoU, function-preserving init, 12-config preflight check. & Thanh & Weeks 6--7 (S3) \\ \hline
 3.2 & Stage 2 Configurations (A1--A6) & Independent DDP training of A1--A6 on YOLO11s and YOLOv8s; worker audits and \nolinkurl{initialization_check.json}. & Thanh & Weeks 7--9 (S3) \\ \hline
@@ -120,8 +120,8 @@ R04 & Representation shock when replacing pretrained layers & High & High & Impl
 R05 & Hard-coded class IDs misclassifying yellow as blue & High & High & Replaced index-first lookup with String-First color resolution in \nolinkurl{spatial_safety.py}, verified by \nolinkurl{test_dynamic_taxonomy_gdut.py}. \\ \hline
 R06 & Stationary filter erasing stationary workers & Med. & High & Disabled static-furniture suppression for PPE classes and added 100-frame regression tests (\nolinkurl{test_stationary_worker_ppe.py}). \\ \hline
 R07 & GPU init race condition causing blank MJPEG stream & Med. & High & Added Double-Checked Locking in \nolinkurl{_LazyPipelineProxy}, thread-pooled blocking endpoints, and CUDA healthcheck polling. \\ \hline
-R08 & Secret/token exposure in Git or thesis & Med. & Critical & Moved all credentials to ignored \texttt{.env} and enforced automated regex secret scans before every commit. \\ \hline
-R09 & Kaggle weekly GPU quota exhaustion & High & Med. & Scheduled all 15 official \texttt{nvthanh2004} T4x2 runs with automated manifest checkpointing. \\ \hline
+R08 & Credential exposure in version control & Med. & Critical & Moved all runtime credentials to ignored \texttt{.env} and enforced automated regex secret checks before commits. \\ \hline
+R09 & Kaggle weekly GPU quota exhaustion & High & Med. & Scheduled all 15 official Kaggle T4x2 runs with automated manifest checkpointing. \\ \hline
 R10 & Network or driver glitch during live defense & Med. & High & Packaged offline 6-container and Single-Node Docker stacks with local 1080p/4K clips plus backup demo video. \\
 \end{longtable}
 \endgroup
@@ -145,7 +145,7 @@ Project FA26AI16 required no external funding by combining Kaggle cloud GPUs, pe
 \rowcolor{slatehdr}
 \textbf{Resource Category} & \textbf{Specification} & \textbf{Actual Cost} & \textbf{Operational Notes} \\
 \hline
-Cloud GPU Training (Kaggle) & Dual NVIDIA Tesla T4 (2$\times$16 GB VRAM, 30 hrs/wk) & \$0 USD & Executed all 15 official GDUT-HWD runs (\texttt{nvthanh2004}) plus 3-seed \texttt{SHWD\_V1} runs. \\
+Cloud GPU Training (Kaggle) & Dual NVIDIA Tesla T4 (2$\times$16 GB VRAM, 30 hrs/wk) & \$0 USD & Executed all 15 official GDUT-HWD runs plus 3-seed \texttt{SHWD\_V1} runs. \\
 \hline
 Local Edge Workstation & NVIDIA RTX 3050 Laptop (4 GB VRAM), Windows 11, Docker & Existing hardware & Hosted AEGIS-CCTV Edge VMS v3.0, Docker simulation, optimization, and load tests. \\
 \hline

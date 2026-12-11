@@ -155,7 +155,7 @@ For $\gamma = 0.5$, Eq.~\eqref{eq:sota_focal_sign} becomes strictly positive whe
 
 \subsection{Theoretical Anatomy of Reproduced SOTA Baselines: B1 and B2}
 
-Two peer-reviewed helmet detectors were reproduced from their published descriptions (\nolinkurl{baseline_modules.py}, \nolinkurl{baseline_model.py}) on the identical \texttt{ce2a883e} five-class GDUT-HWD splits and 48 matched Stage 2 hyperparameters (Figure~\ref{fig:ch3_baselines_arch}):
+Two peer-reviewed helmet detectors were reproduced from their published descriptions (\nolinkurl{baseline_modules.py}, \nolinkurl{baseline_model.py}) on the identical deduplicated five-class GDUT-HWD splits and 48 matched Stage 2 hyperparameters (Figure~\ref{fig:ch3_baselines_arch}):
 \begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
   \item \textbf{Baseline 1 (B1: YOLO11n-DCRCF -- Zhao et al., 2025~\cite{zhao2025yolodcrcf}):} Originally trained from scratch (300 SGD epochs) on two-class SHWD~\cite{shwd_dataset} ($92.70\%$ / $60.60\%$ mAP), B1 replaces backbone \texttt{C3k2} stages at \texttt{model.6} (P4) and \texttt{model.8} (P5) with \texttt{ModulatedDCNv2}~\cite{zhu2019deformable}. For each $3 \times 3$ sampling grid offset $p_k \in \{-1, 0, 1\}^2$ ($K = 9$), a zero-initialized side convolution predicts $27$ channels ($18$ spatial offsets $\Delta p_k \in \mathbb{R}^2$ plus $9$ sigmoid modulation scalars $\Delta m_k = \sigma(\tilde{m}_k) \in (0, 1)$), executed in FP32 to prevent deformable interpolation overflow:
   \begin{equation}
@@ -194,7 +194,7 @@ Two peer-reviewed helmet detectors were reproduced from their published descript
   \includegraphics[width=\textwidth]{figures/fig_baseline_b2_yolov8s_dwr_aspp_nwd.png}
   \caption{B2: YOLOv8s-DWR-ASPP-NWD (Song et al., 2024~\cite{song2024improved}) with DWR, ASPP, and NWD box loss.}
 \end{subfigure}
-\caption[Topologies of Reproduced SOTA Baselines B1 (YOLO11n-DCRCF) and B2 (YOLOv8s-DWR-ASPP-NWD)]{Architectural topologies of the two peer-reviewed helmet detection baselines reproduced under our unified \texttt{ce2a883e} five-class GDUT-HWD Stage 1 protocol.}
+\caption[Topologies of Reproduced SOTA Baselines B1 (YOLO11n-DCRCF) and B2 (YOLOv8s-DWR-ASPP-NWD)]{Architectural topologies of the two peer-reviewed helmet detection baselines reproduced under our unified five-class GDUT-HWD Stage 1 protocol.}
 \label{fig:ch3_baselines_arch}
 \end{figure}
 

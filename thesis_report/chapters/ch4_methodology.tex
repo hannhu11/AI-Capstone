@@ -8,7 +8,7 @@ This chapter defines Research Questions RQ1--RQ4, deduplicated GDUT-HWD preparat
 To address Gaps G1--G4 from Chapter~\ref{chap:sota}, four testable questions govern our experiments:
 \begin{itemize}[leftmargin=1.8em, itemsep=2.5pt]
   \item \textbf{RQ1 (Dataset Integrity and Color Safety):} How do exact RGB-pixel SHA-256 deduplication and hue/saturation-locked offline augmentation (\texttt{hsv\_h = 0}, \texttt{hsv\_s = 0}) affect five-class GDUT-HWD generalization across YOLO11s and YOLOv8s?
-  \item \textbf{RQ2 (Unified Baseline Comparison):} Under identical \texttt{ce2a883e} five-class splits and 48 matched Stage 2 hyperparameters, how do B1: YOLO11n-DCRCF~\cite{zhao2025yolodcrcf} and B2: YOLOv8s-DWR-ASPP-NWD~\cite{song2024improved} compare against V2 A6 in test accuracy, bare-head sensitivity, transfer ratio, and T4 latency?
+  \item \textbf{RQ2 (Unified Baseline Comparison):} Under identical deduplicated five-class splits and 48 matched Stage 2 hyperparameters, how do B1: YOLO11n-DCRCF~\cite{zhao2025yolodcrcf} and B2: YOLOv8s-DWR-ASPP-NWD~\cite{song2024improved} compare against V2 A6 in test accuracy, bare-head sensitivity, transfer ratio, and T4 latency?
   \item \textbf{RQ3 (Configuration Mechanics and Initialization Stability):} Across Stage 1 reference A0 and six Stage 2 branches (A1--A6), do CoordConv, stride-2 RepConv, BiFormerBlockLite, and Focal-EIoU compound additively, and how does replacing C2PSA (YOLO11s) compare to appending after SPPF (YOLOv8s)?
   \item \textbf{RQ4 (Edge Optimization and VMS Reliability):} What RTX 3050 speedups and full-test 1,587-image accuracy trade-offs do vectorized \texttt{torch.gather}, verified \nolinkurl{RepConv.switch_to_deploy()}, TF32 FP32 execution, guarded CUDA AMP FP16, micro-batching ($N=4$), and class-agnostic NMS deliver, what is the paired 1080p VMS + Re-ID, multi-stream 25 FPS SLA, and continuous multi-video stability envelope, and how reliably does the 6-container stack handle concurrent load and I/O faults?
 \end{itemize}
@@ -58,7 +58,7 @@ Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \mathrm{RGB}$ vi
 \begin{tabularx}{\textwidth}{|c|l|l|X|}
 \hline
 \rowcolor{slatehdr}
-\textbf{\#} & \textbf{Removed \texttt{trainval} Duplicate} & \textbf{Retained Official \texttt{test} Image} & \textbf{Audit Action} \\
+\textbf{\#} & \textbf{Removed \texttt{trainval} Duplicate} & \textbf{Retained Official \texttt{test} Image} & \textbf{Resolution} \\
 \hline
 1 & \nolinkurl{JPEGImages/00286.jpg} & \nolinkurl{JPEGImages/02142.jpg} & Dropped from \texttt{trainval}; kept \texttt{test} intact \\ \hline
 2 & \nolinkurl{JPEGImages/00641.jpg} & \nolinkurl{JPEGImages/00615.jpg} & Dropped from \texttt{trainval}; kept \texttt{test} intact \\ \hline
@@ -98,13 +98,13 @@ Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \mathrm{RGB}$ vi
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.54\textwidth]{figures/gdut_labels_dist.jpg}
-\caption[Ultralytics Spatial Geometry Audit (\texttt{labels.jpg}) of Canonical GDUT-HWD Stage 2 Training Set]{Ultralytics spatial geometry audit (\texttt{labels.jpg}) of the Stage 2 training set (\texttt{ce2a883e...}; 2,530 images, 15,004 boxes retained after \nolinkurl{min_visibility=0.20}), highlighting small box concentration $(w,h < 0.10)$.}
+\caption[Ultralytics Spatial Geometry Summary (\texttt{labels.jpg}) of the GDUT-HWD Stage 2 Training Set]{Ultralytics spatial geometry summary (\texttt{labels.jpg}) of the Stage 2 training set (2,530 images, 15,004 boxes retained after \nolinkurl{min_visibility=0.20}), highlighting small box concentration $(w,h < 0.10)$.}
 \label{fig:ch4_labels_geom}
 \end{figure}
 
 \FloatBarrier
 
-\noindent\textbf{Cryptographic Provenance Chain:} All 15 GDUT-HWD Kaggle notebooks share manifest digest \hexhash{ce2a883e0b5050edb96d494218e85a9d16ea04b9a19dc5723c572cb502edfe9c}. For RTX 3050 profiling and VMS deployment, Kaggle Run A6 \texttt{best.pt} (\hexhash{21866da3396e36a408236b1c3717bff0ed5b99f2e59e9cbbbce96ea6bdb68233}) is exported via \nolinkurl{scripts/export_gdut_a6_deploy.py} to \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt} (\hexhash{d422dd1d826c3bc2292d4074dba8bc52db2a7115baef0fd74310a25a3050b100}), linking cloud evaluation to local VMS execution.
+\noindent\textbf{Dataset and Checkpoint Reproducibility:} All 15 GDUT-HWD training and evaluation notebooks consume the identical deduplicated dataset manifest (\nolinkurl{dataset_manifest.json}) to keep split boundaries fixed across every configuration. For local RTX 3050 profiling and AEGIS-CCTV Edge VMS deployment, the trained Kaggle Run A6 checkpoint (\texttt{best.pt}) is converted via \nolinkurl{scripts/export_gdut_a6_deploy.py} into the re-parameterized deployment weights \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt}; SHA-256 verification checksums for the dataset manifest and model checkpoints are recorded in \ref{app:kaggle_catalog}.
 
 \section{Feature Selection and Engineering}
 
@@ -154,7 +154,7 @@ def build_hardcase_transform(image_size: int = 640):
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.54\textwidth]{figures/gdut_train_batch0.jpg}
-\caption[Authentic Stage 2 Training Mosaic Batch (\texttt{gdut\_A6\_yolo11s}) Under HardAug]{Stage 2 training mosaic batch (\nolinkurl{train_batch0.jpg}) from canonical \texttt{gdut\_A6\_yolo11s} showing five-class boxes (0--4) under color-preserving HardAug and online mosaic.}
+\caption[Stage 2 Training Mosaic Batch (\texttt{gdut\_A6\_yolo11s}) Under HardAug]{Stage 2 training mosaic batch (\nolinkurl{train_batch0.jpg}) from \texttt{gdut\_A6\_yolo11s} showing five-class boxes (0--4) under color-preserving HardAug and online mosaic.}
 \label{fig:ch4_train_batch}
 \end{figure}
 
@@ -172,14 +172,14 @@ Training separates base domain adaptation from Stage 2 configuration comparison 
 
 \begin{table}[htbp]
 \centering
-\caption{Canonical Training Hyperparameters Verified from \nolinkurl{run_manifest.json} and \texttt{args.yaml}.}
+\caption{Training Hyperparameters Verified from \nolinkurl{run_manifest.json} and \texttt{args.yaml}.}
 \label{tab:ch4_hyperparams}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{4.2cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
-\textbf{Hyperparameter} & \textbf{Canonical Value} & \textbf{Notes / Scope} \\
+\textbf{Hyperparameter} & \textbf{Configured Value} & \textbf{Notes / Scope} \\
 \hline
 Backbones & YOLO11s, YOLOv8s & Evaluated identically across A0--A6 \\ \hline
 Input Size / Classes & \texttt{imgsz = 640} / \texttt{nc = 5} & RGB input; CoordConv appends X/Y internally \\ \hline
@@ -217,7 +217,7 @@ Software Stack & PyTorch \texttt{2.11.0+cu130}, Ultralytics \texttt{8.4.115} & A
 
 \subsection{Finalized Overall Architecture (GDUT A6 YOLO11s vs. YOLOv8s)}
 
-Figure~\ref{fig:ch4_overall_arch} shows the exact runtime graph of GDUT A6 YOLO11s verified by \nolinkurl{architecture_rank_0.json}, and Table~\ref{tab:ch4_layer_topology} enumerates all 24 sequential layers (\texttt{Layer 0}--\texttt{Layer 23}) with verified input routing, spatial strides, output tensor dimensions, and pre- vs. post-reparameterization parameter counts extracted directly from canonical \texttt{best.pt} and deployed \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt}. For a $B \times 3 \times 640 \times 640$ input: (1) CoordConv (layer 0) appends $(X,Y) \in [-1,1]$ into 5 channels and downsamples to $32 \times 320^2$ ($1,504$ parameters); (2) the backbone (layers 1--10) applies four stride-2 RepConv $\to$ C3k2 stages (\texttt{P2} $128 \times 160^2$, \texttt{P3} $256 \times 80^2$, \texttt{P4} $256 \times 40^2$, \texttt{P5} $512 \times 20^2$) followed by SPPF and BiFormerBlockLite at layer 10 (replacing C2PSA, $1,049,600$ parameters); (3) the PAN neck (layers 11--22) fuses multi-scale features via two bottom-up stride-2 RepConv blocks (\texttt{layers 17, 20}; Table~\ref{tab:ch4_pan_edges}); (4) the decoupled head (layer 23) evaluates 8,400 anchor points across \texttt{N3/N4/N5}, emitting pre-NMS $B \times 9 \times 8,400$ tensors (5 class logits + 4 DFL-decoded box coordinates), followed externally by NMS (upgraded to Class-Agnostic NMS, \texttt{agnostic\_nms=True}, IoU $0.45$, in AEGIS-CCTV Edge VMS v3.0); and (5) training supervision combines \texttt{TAL}, \texttt{BCEWithLogitsLoss}, \texttt{DFL}, and Focal-EIoU ($\gamma = 0.5$):
+Figure~\ref{fig:ch4_overall_arch} shows the exact runtime graph of GDUT A6 YOLO11s verified by \nolinkurl{architecture_rank_0.json}, and Table~\ref{tab:ch4_layer_topology} enumerates all 24 sequential layers (\texttt{Layer 0}--\texttt{Layer 23}) with verified input routing, spatial strides, output tensor dimensions, and pre- vs. post-reparameterization parameter counts extracted directly from trained \texttt{best.pt} and deployed \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt}. For a $B \times 3 \times 640 \times 640$ input: (1) CoordConv (layer 0) appends $(X,Y) \in [-1,1]$ into 5 channels and downsamples to $32 \times 320^2$ ($1,504$ parameters); (2) the backbone (layers 1--10) applies four stride-2 RepConv $\to$ C3k2 stages (\texttt{P2} $128 \times 160^2$, \texttt{P3} $256 \times 80^2$, \texttt{P4} $256 \times 40^2$, \texttt{P5} $512 \times 20^2$) followed by SPPF and BiFormerBlockLite at layer 10 (replacing C2PSA, $1,049,600$ parameters); (3) the PAN neck (layers 11--22) fuses multi-scale features via two bottom-up stride-2 RepConv blocks (\texttt{layers 17, 20}; Table~\ref{tab:ch4_pan_edges}); (4) the decoupled head (layer 23) evaluates 8,400 anchor points across \texttt{N3/N4/N5}, emitting pre-NMS $B \times 9 \times 8,400$ tensors (5 class logits + 4 DFL-decoded box coordinates), followed externally by NMS (upgraded to Class-Agnostic NMS, \texttt{agnostic\_nms=True}, IoU $0.45$, in AEGIS-CCTV Edge VMS v3.0); and (5) training supervision combines \texttt{TAL}, \texttt{BCEWithLogitsLoss}, \texttt{DFL}, and Focal-EIoU ($\gamma = 0.5$):
 \begin{equation}
 \mathcal{L} = 0.5 \, \mathcal{L}_{\mathrm{BCE}} + 7.5 \, \mathcal{L}_{\mathrm{Focal}\text{-}\mathrm{EIoU}} + 1.5 \, \mathcal{L}_{\mathrm{DFL}}.
 \label{eq:ch4_total_loss}
@@ -390,14 +390,14 @@ Table~\ref{tab:ch4_reconcile} reconciles legacy schematics against the verified 
 
 \begin{table}[htbp]
 \centering
-\caption{Audit Reconciliation: Legacy Schematic / Notebooks vs. Finalized GDUT Five-Class Implementation.}
+\caption{Implementation Reconciliation: Legacy Schematic / Notebooks vs. Finalized GDUT Five-Class Implementation.}
 \label{tab:ch4_reconcile}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.10}
 \begin{tabular}{|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}p{5.6cm}|}
 \hline
 \rowcolor{slatehdr}
-\textbf{Audit Dimension} & \textbf{Legacy Diagram / Original Notebook} & \textbf{Finalized Five-Class Code \& Schematic} \\
+\textbf{Component} & \textbf{Legacy Diagram / Original Notebook} & \textbf{Finalized Five-Class Code \& Schematic} \\
 \hline
 Backbone RepConv & Omitted in old figure, though code patched backbone & Depicts \texttt{RepConv (s2) $\to$ C3k2} at P2--P5 (\texttt{layers 1, 3, 5, 7}) \\ \hline
 Neck RepConv & Drawn as one generic fusion block with deploy claim & Specifies two stride-2 bottom-up blocks (\texttt{layers 17, 20}); separates eval vs.\ deploy \\ \hline
@@ -427,7 +427,7 @@ Before scaling to five-class color classification, an auxiliary two-class protot
 Datasets \& Splits & SHWD (1,517 Test) + Zero-Shot HHW (1,766 Test); 2 classes (\texttt{hat, person}) & Deduplicated GDUT-HWD (1,265 Train / 316 Val / 1,587 Test); 5 classes (\texttt{blue, white, yellow, red, none}) \\ \hline
 RepConv Placement & 12 PAN neck blocks (\texttt{layers 13..22}; \texttt{9.62M $\to$ 9.43M} deploy in V1 A2) & 6 stride-2 blocks across backbone \& PAN (layers 1, 3, 5, 7, 17, 20; \texttt{9.79M $\to$ 9.48M} fused in V2 A6) \\ \hline
 BiFormer Placement & Dual residual \nolinkurl{BiFormerSequentialWrapper} after \texttt{P4} \& \texttt{P5} (\texttt{10.93M $\to$ 10.74M}) & Single P5 block (layer 10 repl. C2PSA on YOLO11s; layer 9 after SPPF on YOLOv8s) \\ \hline
-Replication \& Protocol & 60 epochs $\times$ 3 random seeds (42, 1337, 2026); paired $t$-tests & Two-stage \texttt{ce2a883e} (\texttt{S1 + S2}, \texttt{seed = 3407}); dual backbones + unified B1/B2 comparator \\ \hline
+Replication \& Protocol & 60 epochs $\times$ 3 random seeds (42, 1337, 2026); paired $t$-tests & Two-stage deduplicated (\texttt{S1 + S2}, \texttt{seed = 3407}); dual backbones + unified B1/B2 comparator \\ \hline
 \end{tabular}
 }
 \end{table}
@@ -452,7 +452,7 @@ Table~\ref{tab:ch4_impl_plan} summarizes the 15-notebook Kaggle execution plan (
 
 \begin{table}[htbp]
 \centering
-\caption{Unified Fifteen-Notebook Kaggle Implementation Plan (\texttt{ce2a883e}) and Auxiliary \texttt{SHWD\_V1}.}
+\caption{Unified Fifteen-Notebook Kaggle Implementation Plan (GDUT-HWD) and Auxiliary \texttt{SHWD\_V1}.}
 \label{tab:ch4_impl_plan}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
@@ -461,11 +461,11 @@ Table~\ref{tab:ch4_impl_plan} summarizes the 15-notebook Kaggle execution plan (
 \rowcolor{slatehdr}
 \textbf{Steps} & \textbf{Kaggle Notebook Group} & \textbf{Inputs / Split} & \textbf{Core Task \& Verified Outputs} \\
 \hline
-1 & \nolinkurl{gdut-dataset-preparation} & Raw GDUT-HWD & VOC check, SHA-256 dedup (6 removed), 80/20 split, HardAug, \texttt{ce2a883e} manifests. \\ \hline
+1 & \nolinkurl{gdut-dataset-preparation} & Raw GDUT-HWD & VOC check, SHA-256 dedup (6 removed), 80/20 split, HardAug, split manifests. \\ \hline
 2--3 & \nolinkurl{gdut-structural-...-architecture{1,2}} & Step 1 output & Stage 1 Stock YOLOv8s \& YOLO11s on 1,265 base images (\texttt{best.pt}, \nolinkurl{run_manifest.json}). \\ \hline
 4--10 & \nolinkurl{gdut-stage2-...-run-a{0..6}} & Steps 1--3 & Eval-only A0 + independent Stage 2 fine-tuning of A1--A6 + \texttt{init\_check}. \\ \hline
 11 & \nolinkurl{gdut-final-test-evaluation} & Steps 1--10 & Evaluates all 14 checkpoints (A0--A6 $\times 2$) on 1,587-image Official Test split. \\ \hline
-12--15 & \nolinkurl{gdut-stage1-yolo11n-for-dcrcf}, \nolinkurl{gdut-baseline-*}, \nolinkurl{gdut-baseline-and-a6-stage1-protocol-comparison} & Step 1 (\texttt{ce2a883e}) & Stage 1 YOLO11n, B1 (YOLO11n-DCRCF), B2 (YOLOv8s-DWR-ASPP-NWD), unified comparator (\texttt{48/48} matched Stage 2 params). \\ \hline
+12--15 & \nolinkurl{gdut-stage1-yolo11n-for-dcrcf}, \nolinkurl{gdut-baseline-*}, \nolinkurl{gdut-baseline-and-a6-stage1-protocol-comparison} & Step 1 (deduplicated) & Stage 1 YOLO11n, B1 (YOLO11n-DCRCF), B2 (YOLOv8s-DWR-ASPP-NWD), unified comparator (\texttt{48/48} matched Stage 2 params). \\ \hline
 Aux & \nolinkurl{SHWD_V1/notebooks/*.ipynb} & SHWD / HHW & 3-seed V1 A0--A4 ablations + controlled SOTA baselines + zero-shot HHW CSVs. \\ \hline
 \end{tabularx}
 \end{table}

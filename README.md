@@ -2,6 +2,7 @@
 
 Capstone Project (**FA26AI16** | Group **GFA26AI17** | Department of Artificial Intelligence, FPT University, Ho Chi Minh City Campus) implementing **Rep-YOLO11s** (`CoordConv` + 6× stride-2 `RepConv` + `BiFormerBlockLite`) with Head-Level ByteTrack, Non-Biometric Upper-Torso Re-ID, a 6-microservice Docker stack, and Prometheus/Grafana monitoring.
 
+- **Project Title:** Structural Re-Parameterization, Spatial Coordinate Encoding, and Cross-Domain Robustness for Real-Time Safety Helmet Detection in Construction Surveillance
 - **Authors:** Nguyen Han Nhu (`SE183644`), Nguyen Van Thanh (`SE180387`), Tran Pham Tuan Dung (`SE183674`)
 - **Supervisor:** M.Sc. Ha Anh Vu (`AnhVH54@fe.edu.vn`)
 - **Primary Task (`GDUT-HWD 5-Class`):** `0: blue`, `1: white`, `2: yellow`, `3: red`, `4: none` (unprotected bare head), mapped to configurable site roles (`white=PM/ENG`, `blue=SUP/MEP`, `red=HSE`, `yellow=WORKER`, `none=VIOLATION`).

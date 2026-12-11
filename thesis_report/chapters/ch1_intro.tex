@@ -18,7 +18,7 @@ Capstone project FA26AI16 is conducted by the project team at the Department of 
 \rowcolor{slatehdr}
 \textbf{Attribute} & \textbf{Official Project Specification} \\
 \hline
-Project Name & Structural Re-Parameterization, Spatial Coordinate Encoding, and Multi-Domain Robustness for Real-Time Safety Helmet and Color Classification in Construction Surveillance \\
+Project Name & Structural Re-Parameterization, Spatial Coordinate Encoding, and Cross-Domain Robustness for Real-Time Safety Helmet Detection in Construction Surveillance \\
 \hline
 Capstone Code & \textbf{FA26AI16} (Course: AIP491 -- Artificial Intelligence Capstone) \\
 \hline
@@ -83,9 +83,9 @@ This work contributes across three areas: (1) reproducible evaluation through SH
 \subsection{Explicit Project Scope}
 
 \begin{itemize}[leftmargin=1.8em, itemsep=1.5pt]
-  \item \textbf{Primary Five-Class Benchmark (Proposed V2):} Five-class detection (\texttt{blue}, \texttt{white}, \texttt{yellow}, \texttt{red}, \texttt{none}) on deduplicated GDUT-HWD (3,168 clean images; 2,530 Stage 2 training images), spanning a six-generation Stage 1 stock backbone selection study (YOLOv8s--YOLO26s on \texttt{ce2a883e}), 14 A0--A6 checkpoints, and 4 unified \texttt{ce2a883e} baseline runs (B1, B2, Stage 1 YOLO11n, comparator).
+  \item \textbf{Primary Five-Class Benchmark (Proposed V2):} Five-class detection (\texttt{blue}, \texttt{white}, \texttt{yellow}, \texttt{red}, \texttt{none}) on deduplicated GDUT-HWD (3,168 clean images; 2,530 Stage 2 training images), spanning a six-generation Stage 1 stock backbone selection study (YOLOv8s--YOLO26s), 14 A0--A6 checkpoints, and 4 unified baseline runs (B1, B2, Stage 1 YOLO11n, comparator).
   \item \textbf{Isolated Auxiliary Benchmark (Proposed V1):} Binary two-class detection (\texttt{hat}, \texttt{person}) across three seeds (42, 1337, 2026) on SHWD~\cite{shwd_dataset} (1,517 test) and zero-shot HHW~\cite{hard_hat_workers_mvd} (1,766 test), kept inside \texttt{SHWD\_V1/} with no cross-dataset mixing.
-  \item \textbf{Software System:} Containerized 6-microservice and Single-Node AEGIS-CCTV Edge VMS v3.0 in GDUT 5-class Helmet-Only mode, tested with 151 local CPU \texttt{pytest} cases (95 CI; 94 passed, 1 skipped), RTX 3050 profiling on \texttt{21866da3 $\to$ d422dd1d}, 10-video and 3,000-frame stability runs, and Dual Load Tests up to $C=100$.
+  \item \textbf{Software System:} Containerized 6-microservice and Single-Node AEGIS-CCTV Edge VMS v3.0 in GDUT 5-class Helmet-Only mode, tested with 151 local CPU \texttt{pytest} cases (95 CI; 94 passed, 1 skipped), RTX 3050 profiling on the deployed A6 checkpoint, 10-video and 3,000-frame stability runs, and Dual Load Tests up to $C=100$.
 \end{itemize}
 
 \subsection{Acknowledged Limitations}
