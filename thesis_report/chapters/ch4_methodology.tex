@@ -1,11 +1,11 @@
 \chapter{Methodology}
 \label{chap:methodology}
 
-Following \textit{Methodology Sample 1} of the FPT University AIP491 Guide, this chapter defines Research Questions RQ1--RQ4, deduplicated GDUT-HWD preparation, color-safe augmentation, dual-backbone configurations A0--A6, the auxiliary \textbf{Proposed V1} (\texttt{SHWD\_V1}) benchmark, evaluation metrics, the 15-notebook plan, and ethical safeguards. Layer indices, tensor shapes, equations, and code listings match the recorded execution manifests.
+This chapter defines Research Questions RQ1--RQ4, deduplicated GDUT-HWD preparation, color-safe augmentation, dual-backbone configurations A0--A6, the auxiliary Proposed V1 (\texttt{SHWD\_V1}) benchmark, evaluation metrics, the 15-notebook plan, and ethical safeguards. Layer indices, tensor shapes, equations, and code listings match the recorded execution manifests.
 
 \section{Research Questions and Objectives}
 
-To address Gaps \textbf{G1--G4} from Chapter~\ref{chap:sota}, four testable questions govern our experiments:
+To address Gaps G1--G4 from Chapter~\ref{chap:sota}, four testable questions govern our experiments:
 \begin{itemize}[leftmargin=1.8em, itemsep=2.5pt]
   \item \textbf{RQ1 (Dataset Integrity and Color Safety):} How do exact RGB-pixel SHA-256 deduplication and hue/saturation-locked offline augmentation (\texttt{hsv\_h = 0}, \texttt{hsv\_s = 0}) affect five-class GDUT-HWD generalization across YOLO11s and YOLOv8s?
   \item \textbf{RQ2 (Unified Baseline Comparison):} Under identical \texttt{ce2a883e} five-class splits and 48 matched Stage 2 hyperparameters, how do B1: YOLO11n-DCRCF~\cite{zhao2025yolodcrcf} and B2: YOLOv8s-DWR-ASPP-NWD~\cite{song2024improved} compare against V2 A6 in test accuracy, bare-head sensitivity, transfer ratio, and T4 latency?
@@ -17,7 +17,7 @@ To address Gaps \textbf{G1--G4} from Chapter~\ref{chap:sota}, four testable ques
 
 \subsection{GDUT-HWD Taxonomy and Exact VOC-to-YOLO Conversion}
 
-Raw \textbf{GDUT-HWD}~\cite{wu2019hardhats} contains 3,174 Pascal VOC images split evenly into \texttt{trainval.txt} (1,587) and \texttt{test.txt} (1,587) across five locked classes (Table~\ref{tab:ch4_taxonomy}). Prior to conversion, \nolinkurl{dataset_pipeline.py} verifies zero ID overlap, 1-to-1 XML bijection, exact RGB image dimensions $(W,H)$, valid finite box coordinates, and retention of \texttt{difficult=1} objects. Pascal VOC 1-based inclusive boxes $(x_{\min}, y_{\min}, x_{\max}, y_{\max})$ convert to normalized YOLO format $(c, x_c, y_c, w, h)$ via:
+Raw GDUT-HWD~\cite{wu2019hardhats} contains 3,174 Pascal VOC images split evenly into \texttt{trainval.txt} (1,587) and \texttt{test.txt} (1,587) across five locked classes (Table~\ref{tab:ch4_taxonomy}). Prior to conversion, \nolinkurl{dataset_pipeline.py} verifies zero ID overlap, 1-to-1 XML bijection, exact RGB image dimensions $(W,H)$, valid finite box coordinates, and retention of \texttt{difficult=1} objects. Pascal VOC 1-based inclusive boxes $(x_{\min}, y_{\min}, x_{\max}, y_{\max})$ convert to normalized YOLO format $(c, x_c, y_c, w, h)$ via:
 \begin{align}
 x_1 &= \max(0, \, x_{\min} - 1), & y_1 &= \max(0, \, y_{\min} - 1), \nonumber \\
 x_2 &= \min(W, \, x_{\max}),     & y_2 &= \min(H, \, y_{\max}), \label{eq:ch4_voc_to_yolo} \\
@@ -47,7 +47,7 @@ serialized to ten decimal places.
 
 \subsection{SHA-256 RGB Pixel Deduplication and Official Splits}
 
-Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \text{RGB}$ via SHA-256 uncovered \textbf{six exact pixel-identical cross-split duplicates} in \texttt{trainval} matching official \texttt{test} images (Table~\ref{tab:ch4_duplicates}). All 1,587 official test images were kept unmodified while all six leaking copies were dropped from \texttt{trainval}, leaving 1,581 clean \texttt{trainval} images (3,168 clean images total). Internal \texttt{trainval} duplicate clusters were kept indivisible, shuffled with \texttt{seed = 3407}, and split 80\%/20\% into \textbf{1,265 Train} and \textbf{316 Validation} images (Table~\ref{tab:ch4_split_stats}, Figures~\ref{fig:ch4_class_dist}--\ref{fig:ch4_labels_geom}). Exact pixel hashing catches identical copies without claiming perceptual near-duplicate removal, and cluster splitting preserves natural class proportions rather than forcing synthetic balance.
+Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \mathrm{RGB}$ via SHA-256 uncovered six exact pixel-identical cross-split duplicates in \texttt{trainval} matching official \texttt{test} images (Table~\ref{tab:ch4_duplicates}). All 1,587 official test images were kept unmodified while all six leaking copies were dropped from \texttt{trainval}, leaving 1,581 clean \texttt{trainval} images (3,168 clean images total). Internal \texttt{trainval} duplicate clusters were kept indivisible, shuffled with \texttt{seed = 3407}, and split 80\%/20\% into 1,265 Train and 316 Validation images (Table~\ref{tab:ch4_split_stats}, Figures~\ref{fig:ch4_class_dist}--\ref{fig:ch4_labels_geom}). Exact pixel hashing catches identical copies without claiming perceptual near-duplicate removal, and cluster splitting preserves natural class proportions rather than forcing synthetic balance.
 
 \begin{table}[htbp]
 \centering
@@ -108,7 +108,7 @@ Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \text{RGB}$ via 
 
 \section{Feature Selection and Engineering}
 
-For Stage 2 (A1--A6), each of the 1,265 base training images yields one deterministic offline augmented copy via Albumentations~\cite{buslaev2020albumentations} (\texttt{2.0.8}, seed $3407 + i$), totaling \textbf{2,530 training images} (Table~\ref{tab:ch4_hardaug}, Listing~\ref{lst:ch4_hardaug}, Figure~\ref{fig:ch4_train_batch}). Hue and saturation jitter stay locked to zero (\texttt{hsv\_h = 0.0}, \texttt{hsv\_s = 0.0}) across both offline and online dataloaders so \texttt{yellow} helmets do not shift toward \texttt{red} or desaturate into \texttt{white}. Online geometric transforms use \texttt{mosaic = 1.0} (\nolinkurl{close_mosaic = 10}), \texttt{fliplr = 0.5}, \texttt{translate = 0.1}, and \texttt{scale = 0.5}. In \texttt{args.yaml}, Stage 1 and A2--A6 use \texttt{hsv\_v = 0.40, mixup = 0.0}, while A1 used \texttt{hsv\_v = 0.45, mixup = 0.10}; validation and test sets remain unaugmented.
+For Stage 2 (A1--A6), each of the 1,265 base training images yields one deterministic offline augmented copy via Albumentations~\cite{buslaev2020albumentations} (\texttt{2.0.8}, seed $3407 + i$), totaling 2,530 training images (Table~\ref{tab:ch4_hardaug}, Listing~\ref{lst:ch4_hardaug}, Figure~\ref{fig:ch4_train_batch}). Hue and saturation jitter stay locked to zero (\texttt{hsv\_h = 0.0}, \texttt{hsv\_s = 0.0}) across both offline and online dataloaders so \texttt{yellow} helmets do not shift toward \texttt{red} or desaturate into \texttt{white}. Online geometric transforms use \texttt{mosaic = 1.0} (\texttt{close\_mosaic = 10}), \texttt{fliplr = 0.5}, \texttt{translate = 0.1}, and \texttt{scale = 0.5}. In \texttt{args.yaml}, Stage 1 and A2--A6 use \texttt{hsv\_v = 0.40, mixup = 0.0}, while A1 used \texttt{hsv\_v = 0.45, mixup = 0.10}; validation and test sets remain unaugmented.
 
 \begin{table}[htbp]
 \centering
@@ -125,7 +125,7 @@ For Stage 2 (A1--A6), each of the 1,265 base training images yields one determin
 \texttt{RandomShadow} & 1--3 shadows, 5 vertices ($p=0.35$) & Simulates scaffolding, crane, and cloud shadows. \\ \hline
 \texttt{RandomBrightnessContrast} & Brightness/contrast $\pm 0.25$ ($p=0.45$) & Models outdoor glare, overcast skies, and dusk. \\ \hline
 \texttt{MotionBlur} & \texttt{blur\_limit = 5} ($p=0.12$) & Approximates head motion and shutter blur. \\ \hline
-\texttt{GaussNoise} & \nolinkurl{std_range = (0.02, 0.08)} ($p=0.18$) & Models low-light CMOS sensor grain. \\ \hline
+\texttt{GaussNoise} & \texttt{std\_range = (0.02, 0.08)} ($p=0.18$) & Models low-light CMOS sensor grain. \\ \hline
 \texttt{CoarseDropout} & 1--8 black patches, $0.03\text{--}0.18$ ($p=0.35$) & Simulates rebar, pole, and netting occlusion. \\ \hline
 \end{tabularx}
 \end{table}
@@ -158,13 +158,15 @@ def build_hardcase_transform(image_size: int = 640):
 \label{fig:ch4_train_batch}
 \end{figure}
 
+\FloatBarrier
+
 \section{Model Training and Validation}
 
 \subsection{Two-Stage Independent Branching Protocol}
 
 Training separates base domain adaptation from Stage 2 configuration comparison under recorded recipes:
 \begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
-  \item \textbf{Stage 1 (S1 / A0):} Pretrained stock YOLOv8s and YOLO11s fine-tune on 1,265 base GDUT images (AdamW, \texttt{lr0 = 0.0003}, \texttt{batch = 16}, \texttt{seed = 3407}, \texttt{epochs = 100}, \texttt{patience = 50}); A0 evaluates these checkpoints directly.
+  \item \textbf{Stage 1 (S1 / A0):} Six stock YOLO generations (YOLOv8s--YOLO26s) are first screened on the 1,265 base GDUT images under matched hyperparameters (AdamW, \texttt{lr0 = 0.0003}, \texttt{batch = 16}, \texttt{seed = 3407}, \texttt{epochs = 100}, \texttt{patience = 50}; Table~\ref{tab:ch6_backbone_selection}), selecting YOLO11s and YOLOv8s for Stage 2; A0 evaluates their Stage 1 checkpoints directly.
   \item \textbf{Stage 2 (Six Independent Branches A1--A6):} Each branch starts independently from Stage 1 \texttt{best.pt} (never chained sequentially), injects only its assigned modules/loss, resets AdamW at \texttt{lr0 = 0.0001}, and fine-tunes on the 2,530-image Stage 2 set (Tables~\ref{tab:ch4_hyperparams}--\ref{tab:ch4_ablation_matrix}). Because A1 retained online \texttt{mixup = 0.1, hsv\_v = 0.45} while A2--A6 locked \texttt{mixup = 0.0, hsv\_v = 0.40}, direct A6 $-$ A1 comparisons capture combined structural and augmentation effects rather than purely isolated module deltas.
 \end{enumerate}
 
@@ -174,16 +176,16 @@ Training separates base domain adaptation from Stage 2 configuration comparison 
 \label{tab:ch4_hyperparams}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{|p{4.0cm}|p{4.2cm}|X|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{4.2cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Hyperparameter} & \textbf{Canonical Value} & \textbf{Notes / Scope} \\
 \hline
 Backbones & YOLO11s, YOLOv8s & Evaluated identically across A0--A6 \\ \hline
 Input Size / Classes & \texttt{imgsz = 640} / \texttt{nc = 5} & RGB input; CoordConv appends X/Y internally \\ \hline
-Seed / Determinism & \texttt{seed = 3407}, \nolinkurl{deterministic = True} & Locked across split, HardAug, and DDP \\ \hline
+Seed / Determinism & \texttt{seed = 3407}, \texttt{deterministic = True} & Locked across split, HardAug, and DDP \\ \hline
 Optimizer / LR & AdamW; \texttt{0.0003} (S1), \texttt{0.0001} (S2) & \texttt{lrf = 0.01}, \texttt{cos\_lr = False}, \texttt{wd = 0.0005} \\ \hline
-Schedule / Warmup & Max 100 epochs, \texttt{patience = 50} & 3 warmup epochs, \nolinkurl{warmup_bias_lr = 0.0} \\ \hline
+Schedule / Warmup & Max 100 epochs, \texttt{patience = 50} & 3 warmup epochs, \texttt{warmup\_bias\_lr = 0.0} \\ \hline
 Batch / Hardware & \texttt{batch = 16} on \texttt{device = 0,1} & Dual Kaggle Tesla T4, \texttt{workers = 4}, \texttt{amp = True} \\ \hline
 Loss Gains & \texttt{box = 7.5}, \texttt{cls = 0.5}, \texttt{dfl = 1.5} & Standard Ultralytics multi-task weighting \\ \hline
 Software Stack & PyTorch \texttt{2.11.0+cu130}, Ultralytics \texttt{8.4.115} & Albumentations \texttt{2.0.8}; final test on Tesla T4 GPU 0 \\ \hline
@@ -202,22 +204,22 @@ Software Stack & PyTorch \texttt{2.11.0+cu130}, Ultralytics \texttt{8.4.115} & A
 \textbf{ID} & \textbf{CoordConv} & \textbf{RepConv (stride 2)} & \textbf{BiFormerBlockLite} & \textbf{Box Loss} & \textbf{Stage 2 Data / Online Aug} \\
 \hline
 \textbf{A0} & None & None & None & CIoU (S1) & Stage 1 base only (eval only) \\ \hline
-\textbf{A1} & None & None & None & CIoU & Base+HardAug (\nolinkurl{mixup=0.1, hsv_v=0.45}) \\ \hline
-\textbf{A2} & Layer \texttt{0} (stem) & None & None & CIoU & Base+HardAug (\nolinkurl{mixup=0, hsv_v=0.4}) \\ \hline
-\textbf{A3} & None & \textbf{7 blocks}: 0,1,3,5,7,17,20 (Y11) / 0,1,3,5,7,16,19 (V8) & None & CIoU & Base+HardAug (\nolinkurl{mixup=0, hsv_v=0.4}) \\ \hline
-\textbf{A4} & None & None & None & \textbf{Focal-EIoU} & Base+HardAug (\nolinkurl{mixup=0, hsv_v=0.4}) \\ \hline
-\textbf{A5} & None & None & Layer \texttt{10} (Y11) / Layer \texttt{9} (V8) & CIoU & Base+HardAug (\nolinkurl{mixup=0, hsv_v=0.4}) \\ \hline
+\textbf{A1} & None & None & None & CIoU & Base+HardAug (\texttt{mixup=0.1, hsv\_v=0.45}) \\ \hline
+\textbf{A2} & Layer \texttt{0} (stem) & None & None & CIoU & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
+\textbf{A3} & None & \textbf{7 blocks}: 0,1,3,5,7,17,20 (Y11) / 0,1,3,5,7,16,19 (V8) & None & CIoU & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
+\textbf{A4} & None & None & None & \textbf{Focal-EIoU} & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
+\textbf{A5} & None & None & Layer \texttt{10} (Y11) / Layer \texttt{9} (V8) & CIoU & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
 \rowcolor{tblhl}
-\textbf{A6} & \textbf{Layer \texttt{0}} & \textbf{6 blocks}: \texttt{1,3,5,7,17,20} (Y11) / \texttt{1,3,5,7,16,19} (V8) & \textbf{Layer \texttt{10} (Y11) / Layer \texttt{9} (V8)} & \textbf{Focal-EIoU} & Base+HardAug (\nolinkurl{mixup=0, hsv_v=0.4}) \\ \hline
+\textbf{A6} & \textbf{Layer \texttt{0}} & \textbf{6 blocks}: \texttt{1,3,5,7,17,20} (Y11) / \texttt{1,3,5,7,16,19} (V8) & \textbf{Layer \texttt{10} (Y11) / Layer \texttt{9} (V8)} & \textbf{Focal-EIoU} & Base+HardAug (\texttt{mixup=0, hsv\_v=0.4}) \\ \hline
 \end{tabular}
 }
 \end{table}
 
 \subsection{Finalized Overall Architecture (GDUT A6 YOLO11s vs. YOLOv8s)}
 
-Figure~\ref{fig:ch4_overall_arch} shows the exact runtime graph of GDUT A6 YOLO11s verified by \nolinkurl{architecture_rank_0.json}, and Table~\ref{tab:ch4_layer_topology} enumerates all 24 sequential layers (\texttt{Layer 0}--\texttt{Layer 23}) with verified input routing, spatial strides, output tensor dimensions, and pre- vs. post-reparameterization parameter counts extracted directly from canonical \texttt{best.pt} and deployed \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt}. For a $B \times 3 \times 640 \times 640$ input: (1) \textbf{CoordConv (layer 0)} appends $(X,Y) \in [-1,1]$ into 5 channels and downsamples to $32 \times 320^2$ ($1,504$ parameters); (2) \textbf{Backbone (layers 1--10)} applies four stride-2 RepConv $\to$ C3k2 stages (\texttt{P2} $128 \times 160^2$, \texttt{P3} $256 \times 80^2$, \texttt{P4} $256 \times 40^2$, \texttt{P5} $512 \times 20^2$) followed by SPPF and BiFormerBlockLite at layer 10 (replacing C2PSA, $1,049,600$ parameters); (3) \textbf{PAN Neck (layers 11--22)} fuses multi-scale features via two bottom-up stride-2 RepConv blocks (\texttt{layers 17, 20}; Table~\ref{tab:ch4_pan_edges}); (4) \textbf{Decoupled Head (layer 23)} evaluates 8,400 anchor points across \texttt{N3/N4/N5}, emitting pre-NMS $B \times 9 \times 8,400$ tensors (5 class logits + 4 DFL-decoded box coordinates), followed externally by NMS (upgraded to \textbf{Class-Agnostic NMS}, \texttt{agnostic\_nms=True}, IoU $0.45$, in \textbf{AEGIS-CCTV Edge VMS v3.0}); and (5) \textbf{Training Supervision} combines \texttt{TAL}, \texttt{BCEWithLogitsLoss}, \texttt{DFL}, and Focal-EIoU ($\gamma = 0.5$):
+Figure~\ref{fig:ch4_overall_arch} shows the exact runtime graph of GDUT A6 YOLO11s verified by \nolinkurl{architecture_rank_0.json}, and Table~\ref{tab:ch4_layer_topology} enumerates all 24 sequential layers (\texttt{Layer 0}--\texttt{Layer 23}) with verified input routing, spatial strides, output tensor dimensions, and pre- vs. post-reparameterization parameter counts extracted directly from canonical \texttt{best.pt} and deployed \nolinkurl{rep_yolo11s_gdut_a6_deploy.pt}. For a $B \times 3 \times 640 \times 640$ input: (1) CoordConv (layer 0) appends $(X,Y) \in [-1,1]$ into 5 channels and downsamples to $32 \times 320^2$ ($1,504$ parameters); (2) the backbone (layers 1--10) applies four stride-2 RepConv $\to$ C3k2 stages (\texttt{P2} $128 \times 160^2$, \texttt{P3} $256 \times 80^2$, \texttt{P4} $256 \times 40^2$, \texttt{P5} $512 \times 20^2$) followed by SPPF and BiFormerBlockLite at layer 10 (replacing C2PSA, $1,049,600$ parameters); (3) the PAN neck (layers 11--22) fuses multi-scale features via two bottom-up stride-2 RepConv blocks (\texttt{layers 17, 20}; Table~\ref{tab:ch4_pan_edges}); (4) the decoupled head (layer 23) evaluates 8,400 anchor points across \texttt{N3/N4/N5}, emitting pre-NMS $B \times 9 \times 8,400$ tensors (5 class logits + 4 DFL-decoded box coordinates), followed externally by NMS (upgraded to Class-Agnostic NMS, \texttt{agnostic\_nms=True}, IoU $0.45$, in AEGIS-CCTV Edge VMS v3.0); and (5) training supervision combines \texttt{TAL}, \texttt{BCEWithLogitsLoss}, \texttt{DFL}, and Focal-EIoU ($\gamma = 0.5$):
 \begin{equation}
-\mathcal{L} = 0.5 \, \mathcal{L}_{\text{BCE}} + 7.5 \, \mathcal{L}_{\text{Focal-EIoU}} + 1.5 \, \mathcal{L}_{\text{DFL}}.
+\mathcal{L} = 0.5 \, \mathcal{L}_{\mathrm{BCE}} + 7.5 \, \mathcal{L}_{\mathrm{Focal}\text{-}\mathrm{EIoU}} + 1.5 \, \mathcal{L}_{\mathrm{DFL}}.
 \label{eq:ch4_total_loss}
 \end{equation}
 Table~\ref{tab:ch4_y11_vs_v8} contrasts YOLO11s A6 with YOLOv8s A6, where YOLOv8s keeps SPPF intact inside \texttt{SPPFWithBiFormer} (layer 9) instead of replacing C2PSA.
@@ -274,7 +276,7 @@ Table~\ref{tab:ch4_y11_vs_v8} contrasts YOLO11s A6 with YOLOv8s A6, where YOLOv8
 \texttt{22} & \texttt{C3k2} & $-1$ & 1 & $512 \times 20 \times 20$ & 1,511,424 & 1,511,424 & Neck output N5 (large heads) \\ \hline
 \texttt{23} & \texttt{Detect} ($nc=5$, DFL16) & $[16, 19, 22]$ & 8/16/32 & $9 \times 8,400$ (decoded) & 821,343 & 821,343 & 5-class decoupled head \\ \hline
 \rowcolor{tblhl}
-\multicolumn{5}{|l|}{\textbf{Total Network Parameters} (\texttt{model.fuse()} removes an extra $10,800$ Conv-BN params $\to \mathbf{9,476,783}$)} & \textbf{9,788,575} & \textbf{9,487,583} & \textbf{$-300,992$ via 6 RepConv} \\ \hline
+\multicolumn{5}{|l|}{\textbf{Total Network Parameters} (\texttt{model.fuse()} folds an extra $10,800$ Conv-BN params $\to 9,476,783$)} & \textbf{9,788,575} & \textbf{9,487,583} & \textbf{$-300,992$ via 6 RepConv} \\ \hline
 \end{tabular}}
 \end{table}
 
@@ -284,7 +286,7 @@ Table~\ref{tab:ch4_y11_vs_v8} contrasts YOLO11s A6 with YOLOv8s A6, where YOLOv8
 \label{tab:ch4_pan_edges}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{|p{2.4cm}|X|p{3.6cm}|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.6cm}|}
 \hline
 \rowcolor{slatehdr}
 \textbf{PAN Pathway} & \textbf{Exact Graph Operation and Feature Concatenation} & \textbf{Output Tensor ($C \times H \times W$)} \\
@@ -302,7 +304,7 @@ Bottom-Up 2 & Stride-2 RepConv (layer 20: $40 \to 20$); concat with P5 (layer 10
 \label{tab:ch4_y11_vs_v8}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{|p{3.5cm}|X|X|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Architectural Element} & \textbf{YOLO11s A6} & \textbf{YOLOv8s A6} \\
@@ -315,6 +317,8 @@ Neck Outputs / Detect & Layers \texttt{16, 19, 22} $\to$ \texttt{Detect 23} & La
 Classification Head (\texttt{cv3}) & 2$\times$ depthwise-separable ($3 \times 3$ DW + $1 \times 1$ PW) + $1 \times 1$ & 2$\times$ standard $3 \times 3$ CBS + $1 \times 1$ \\ \hline
 \end{tabularx}
 \end{table}
+
+\FloatBarrier
 
 \subsection{Module Mechanics, Function-Preserving Initialization, and Reconciliation}
 
@@ -354,33 +358,33 @@ def identity_start_attention(channels, source):
 
 Three formal propositions link Listing~\ref{lst:ch4_init} directly to the epoch-0 validation diagnostics (\nolinkurl{initialization_check.json}) verified in Table~\ref{tab:ch6_init_epochs}.
 
-\noindent\textbf{Proposition IV.1 (CoordConv Stem Function Preservation).} \textit{Let $f_{\text{CBS}}(\mathbf{X}) = \sigma(\mathrm{BN}_{\text{src}}(\mathbf{W}_{\text{src}} \ast_2 \mathbf{X}))$ denote the Stage 1 stem convolution at layer 0 ($\mathbf{W}_{\text{src}} \in \mathbb{R}^{32 \times 3 \times 3 \times 3}$). Under \nolinkurl{coord_from_conv()} in Listing~\ref{lst:ch4_init}, setting $\mathbf{W}_{\text{new}}[:, 0:3] = \mathbf{W}_{\text{src}}$, $\mathbf{W}_{\text{new}}[:, 3:5] = \mathbf{0}$, and $\mathrm{BN}_{\text{new}} = \mathrm{BN}_{\text{src}}$ guarantees exact epoch-0 functional equivalence:}
+\noindent\textbf{Proposition IV.1 (CoordConv Stem Function Preservation).} Let $f_{\mathrm{CBS}}(\mathbf{X}) = \sigma(\mathrm{BN}_{\mathrm{src}}(\mathbf{W}_{\mathrm{src}} \ast_2 \mathbf{X}))$ denote the Stage 1 stem convolution at layer 0 ($\mathbf{W}_{\mathrm{src}} \in \mathbb{R}^{32 \times 3 \times 3 \times 3}$). Under \nolinkurl{coord_from_conv()} in Listing~\ref{lst:ch4_init}, setting $\mathbf{W}_{\mathrm{new}}[:, 0:3] = \mathbf{W}_{\mathrm{src}}$, $\mathbf{W}_{\mathrm{new}}[:, 3:5] = \mathbf{0}$, and $\mathrm{BN}_{\mathrm{new}} = \mathrm{BN}_{\mathrm{src}}$ guarantees exact epoch-0 functional equivalence:
 \begin{equation}
-f_{\text{Coord}}(\tilde{\mathbf{X}}) = \sigma\!\left(\mathrm{BN}_{\text{src}}\!\left(\mathbf{W}_{\text{src}} \ast_2 \mathbf{X}_{\text{RGB}} + \mathbf{0} \ast_2 [\mathbf{X}_{\text{grid}}, \mathbf{Y}_{\text{grid}}]\right)\right) \equiv f_{\text{CBS}}(\mathbf{X}_{\text{RGB}}).
+f_{\mathrm{Coord}}(\tilde{\mathbf{X}}) = \sigma\!\left(\mathrm{BN}_{\mathrm{src}}\!\left(\mathbf{W}_{\mathrm{src}} \ast_2 \mathbf{X}_{\mathrm{RGB}} + \mathbf{0} \ast_2 [\mathbf{X}_{\mathrm{grid}}, \mathbf{Y}_{\mathrm{grid}}]\right)\right) \equiv f_{\mathrm{CBS}}(\mathbf{X}_{\mathrm{RGB}}).
 \label{eq:ch4_prop_coord}
 \end{equation}
-\noindent\textit{Proof and Gradient Activation.} Channel-additive decomposition of 2D convolution cancels the coordinate terms identically at epoch 0. During the first backward pass ($t = 0$), because $\mathbf{X}_{\text{grid}}, \mathbf{Y}_{\text{grid}}$ are non-zero ramps over $[-1, 1]$ and the upstream stem activation gradient $\mathbf{G}_0 = \partial \mathcal{L} / \partial (\mathbf{W}_{\text{new}} \ast_2 \tilde{\mathbf{X}})$ is non-zero, the coordinate weight gradient $\partial \mathcal{L} / \partial \mathbf{W}_{\text{new}}[:, 3:5] = \mathbf{G}_0 \star [\mathbf{X}_{\text{grid}}, \mathbf{Y}_{\text{grid}}]$ is immediately non-zero on step 1. Empirically, \texttt{A2} preserves Stage 1 validation mAP@50 to six decimal places on both backbones ($91.83\% \to 91.83\%$ on YOLO11s; $91.88\% \to 91.88\%$ on YOLOv8s; Table~\ref{tab:ch6_init_epochs}).
+\noindent\textit{Proof and Gradient Activation.} Channel-additive decomposition of 2D convolution cancels the coordinate terms identically at epoch 0. During the first backward pass ($t = 0$), because $\mathbf{X}_{\mathrm{grid}}, \mathbf{Y}_{\mathrm{grid}}$ are non-zero ramps over $[-1, 1]$ and the upstream stem pre-BN gradient $\mathbf{G}_0 = \partial \mathcal{L} / \partial (\mathbf{W}_{\mathrm{new}} \ast_2 \tilde{\mathbf{X}})$ is non-zero, the weight-gradient cross-correlation $\partial \mathcal{L} / \partial \mathbf{W}_{\mathrm{new}}[:, 3:5] = \mathbf{G}_0 \star [\mathbf{X}_{\mathrm{grid}}, \mathbf{Y}_{\mathrm{grid}}]$ (where $\star$ denotes the 2D convolution adjoint with respect to filter weights) is immediately non-zero on step 1. Empirically, \texttt{A2} preserves Stage 1 validation mAP@50 to six decimal places on both backbones ($91.83\% \to 91.83\%$ on YOLO11s; $91.88\% \to 91.88\%$ on YOLOv8s; Table~\ref{tab:ch6_init_epochs}).
 
-\noindent\textbf{Proposition IV.2 (Stride-2 RepConv Zero-BN Preservation and Two-Step Gradient Activation).} \textit{Let a stride-2 Conv-BN-SiLU layer $f_{\text{CBS}}(\mathbf{X})$ be converted via \nolinkurl{rep_from_conv()} so that $(\mathbf{W}_3, \mathrm{BN}_3) = (\mathbf{W}_{\text{src}}, \mathrm{BN}_{\text{src}})$ while the auxiliary $1 \times 1$ branch keeps Kaiming-initialized weights $\mathbf{W}_1 \neq \mathbf{0}$ and zeroed BN affine parameters $(\gamma_1, \beta_1) = (\mathbf{0}, \mathbf{0})$. Then at step $t = 0$:}
+\noindent\textbf{Proposition IV.2 (Stride-2 RepConv Zero-BN Preservation and Two-Step Gradient Activation).} Let a stride-2 Conv-BN-SiLU layer $f_{\mathrm{CBS}}(\mathbf{X})$ be converted via \nolinkurl{rep_from_conv()} so that $(\mathbf{W}_3, \mathrm{BN}_3) = (\mathbf{W}_{\mathrm{src}}, \mathrm{BN}_{\mathrm{src}})$ while the auxiliary $1 \times 1$ branch keeps Kaiming-initialized weights $\mathbf{W}_1 \neq \mathbf{0}$ and zeroed BN affine parameters $(\gamma_1, \beta_1) = (\mathbf{0}, \mathbf{0})$. Then at step $t = 0$:
 \begin{equation}
-f_{\text{Rep}}(\mathbf{X}) = \sigma\!\left(\mathrm{BN}_3(\mathbf{W}_3 \ast_2 \mathbf{X}) + \underbrace{\mathbf{0} \odot \hat{\mathbf{u}}_1 + \mathbf{0}}_{\mathrm{BN}_1(\mathbf{W}_1 \ast_2 \mathbf{X}) = \mathbf{0}}\right) \equiv f_{\text{CBS}}(\mathbf{X}),
+f_{\mathrm{Rep}}(\mathbf{X}) = \sigma\!\left(\mathrm{BN}_3(\mathbf{W}_3 \ast_2 \mathbf{X}) + \underbrace{\mathbf{0} \odot \hat{\mathbf{u}}_1 + \mathbf{0}}_{\mathrm{BN}_1(\mathbf{W}_1 \ast_2 \mathbf{X}) = \mathbf{0}}\right) \equiv f_{\mathrm{CBS}}(\mathbf{X}),
 \label{eq:ch4_prop_rep}
 \end{equation}
-\textit{where $\hat{\mathbf{u}}_1 = (\mathbf{u}_1 - \mu_1) / \sqrt{\sigma_1^2 + \epsilon}$ is the normalized $1 \times 1$ branch feature map ($\mathbf{u}_1 = \mathbf{W}_1 \ast_2 \mathbf{X}$).}
+where $\hat{\mathbf{u}}_1 = (\mathbf{u}_1 - \mu_1) / \sqrt{\sigma_1^2 + \epsilon}$ is the normalized $1 \times 1$ branch feature map ($\mathbf{u}_1 = \mathbf{W}_1 \ast_2 \mathbf{X}$).
 
-\noindent\textit{Proof and Two-Step Gradient Wake-Up.} Setting $\gamma_1 = \mathbf{0}$ and $\beta_1 = \mathbf{0}$ annihilates the auxiliary branch output identically in the forward pass, explaining the exact six-decimal epoch-0 preservation of \texttt{A3} ($91.83\% \to 91.83\%$ on YOLO11s; $91.88\% \to 91.88\%$ on YOLOv8s). In backpropagation, let $\mathbf{G}_y = \partial \mathcal{L} / \partial \mathbf{y}_{\text{pre}}$ be the pre-activation gradient entering the branch sum. Strictly at iteration $t = 0$, the filter gradient $\partial \mathcal{L} / \partial \mathbf{W}_1 = (\mathbf{G}_y \odot \gamma_1 / \sqrt{\sigma_1^2 + \epsilon}) \star \mathbf{X}$ equals $\mathbf{0}$ because $\gamma_1 = \mathbf{0}$; however, because $\mathbf{W}_1$ is Kaiming-initialized, $\hat{\mathbf{u}}_1$ has unit channel variance and non-zero correlation with $\mathbf{G}_y$, yielding non-zero affine gradients:
+\noindent\textit{Proof and Two-Step Gradient Wake-Up.} Setting $\gamma_1 = \mathbf{0}$ and $\beta_1 = \mathbf{0}$ annihilates the auxiliary branch output identically in the forward pass, explaining the exact six-decimal epoch-0 preservation of \texttt{A3} ($91.83\% \to 91.83\%$ on YOLO11s; $91.88\% \to 91.88\%$ on YOLOv8s). In backpropagation, let $\mathbf{G}_y = \partial \mathcal{L} / \partial \mathbf{y}_{\mathrm{pre}}$ be the pre-activation gradient entering the branch sum. In training mode, every term of the Batch Normalization backward map (direct, batch-mean, and batch-variance components) scales linearly by $\gamma_{1,c}$: $\partial \mathcal{L} / \partial \mathbf{u}_{1,c} = (\gamma_{1,c} / \sqrt{\sigma_{1,c}^2 + \epsilon})(\mathbf{G}_{y,c} - \mu_{\mathbf{G},c} - \hat{\mathbf{u}}_{1,c}\,\mu_{\mathbf{G}\hat{\mathbf{u}},c})$, where $\mu_{\mathbf{G},c}$ and $\mu_{\mathbf{G}\hat{\mathbf{u}},c}$ denote batch-spatial channel means. Strictly at iteration $t = 0$, $\gamma_1 = \mathbf{0}$ forces $\partial \mathcal{L} / \partial \mathbf{u}_1 = \mathbf{0}$ identically even in training mode, so the filter gradient $\partial \mathcal{L} / \partial \mathbf{W}_1 = (\partial \mathcal{L} / \partial \mathbf{u}_1) \star \mathbf{X}$ equals $\mathbf{0}$. However, because $\mathbf{W}_1$ is Kaiming-initialized, $\hat{\mathbf{u}}_1$ has unit channel variance and non-zero correlation with $\mathbf{G}_y$, yielding non-zero affine gradients:
 \begin{equation}
 \frac{\partial \mathcal{L}}{\partial \gamma_1} = \sum_{b, i, j} \mathbf{G}_y[b, :, i, j] \odot \hat{\mathbf{u}}_1[b, :, i, j] \neq \mathbf{0}, \qquad \frac{\partial \mathcal{L}}{\partial \beta_1} = \sum_{b, i, j} \mathbf{G}_y[b, :, i, j] \neq \mathbf{0}.
 \label{eq:ch4_prop_rep_grad}
 \end{equation}
-After the first AdamW update moves $\gamma_1^{(1)} \neq \mathbf{0}$, $\partial \mathcal{L} / \partial \mathbf{W}_1$ becomes non-zero for all subsequent iterations $t \ge 1$, smoothly opening the $1 \times 1$ optimization branch without perturbing epoch-0 predictions.
+Because Ultralytics places Batch Normalization scale weights $\gamma_1$ in the non-decay weight group (receiving positive warmup learning rate even when \texttt{warmup\_bias\_lr = 0.0} holds biases at zero on step 0), the first AdamW update moves $\gamma_1^{(1)} \neq \mathbf{0}$, making $\partial \mathcal{L} / \partial \mathbf{W}_1$ non-zero for all subsequent iterations $t \ge 1$ and smoothly opening the $1 \times 1$ optimization branch without perturbing epoch-0 predictions.
 
-\noindent\textbf{Proposition IV.3 (Residual Identity-Start BiFormer and C2PSA Replacement Discontinuity).} \textit{Under \nolinkurl{identity_start_attention()} in Listing~\ref{lst:ch4_init}, zeroing $(\gamma_{\text{norm}}, \beta_{\text{norm}}) = (\mathbf{0}, \mathbf{0})$ on the terminal \texttt{BatchNorm2d} of Eq.~\eqref{eq:sota_biformer_res} forces $\mathrm{BN}_{\text{norm}}(\mathrm{Conv}_{1 \times 1}^{\text{proj}}(\mathbf{Y})) \equiv \mathbf{0}$ for any finite attention output $\mathbf{Y}$, reducing \texttt{BiFormerBlockLite} to the exact identity operator $\mathcal{B}_0(\mathbf{Z}) \equiv \mathbf{Z}$ at step $t = 0$ (followed by the same two-step AdamW wake-up on $\gamma_{\text{norm}}, \beta_{\text{norm}}$ and then \texttt{proj}/\texttt{qkv}). Consequently, epoch-0 preservation depends strictly on graph placement:}
+\noindent\textbf{Proposition IV.3 (Residual Identity-Start BiFormer and C2PSA Replacement Discontinuity).} Under \nolinkurl{identity_start_attention()} in Listing~\ref{lst:ch4_init}, zeroing $(\gamma_{\mathrm{BN}}, \beta_{\mathrm{BN}}) = (\mathbf{0}, \mathbf{0})$ on the terminal \texttt{BatchNorm2d} of Eq.~\eqref{eq:sota_biformer_res} forces $\mathrm{BN}(\mathrm{Conv}_{1 \times 1}(\mathbf{Y})) \equiv \mathbf{0}$ for any finite attention output $\mathbf{Y}$, reducing \texttt{BiFormerBlockLite} to the exact identity operator $\mathcal{B}_0(\mathbf{Z}) \equiv \mathbf{Z}$ at step $t = 0$ (followed by the same two-step AdamW wake-up on $\gamma_{\mathrm{BN}}, \beta_{\mathrm{BN}}$ and then the $1 \times 1$ output and QKV projections). Consequently, epoch-0 preservation depends strictly on graph placement:
 \begin{align}
-\text{YOLOv8s (layer 9, append):} \quad \mathbf{F}_{\text{P5}}^{\text{new}} &= \mathcal{B}_0(\mathrm{SPPF}(\mathbf{X})) \equiv \mathrm{SPPF}(\mathbf{X}) = \mathbf{F}_{\text{P5}}^{\text{S1}}, \label{eq:ch4_prop_v8} \\
-\text{YOLO11s (layer 10, replace):} \quad \mathbf{F}_{\text{P5}}^{\text{new}} &= \mathcal{B}_0(\mathrm{SPPF}(\mathbf{X})) = \mathrm{SPPF}(\mathbf{X}) \neq \mathrm{C2PSA}(\mathrm{SPPF}(\mathbf{X})) = \mathbf{F}_{\text{P5}}^{\text{S1}}. \label{eq:ch4_prop_y11}
+\text{YOLOv8s (L9, append):} \; \mathbf{F}_{\mathrm{P5}}^{\mathrm{new}} &= \mathcal{B}_0(\mathrm{SPPF}(\mathbf{X})) \equiv \mathrm{SPPF}(\mathbf{X}) = \mathbf{F}_{\mathrm{P5}}^{\mathrm{S1}}, \label{eq:ch4_prop_v8} \\
+\text{YOLO11s (L10, replace):} \; \mathbf{F}_{\mathrm{P5}}^{\mathrm{new}} &= \mathcal{B}_0(\mathrm{SPPF}(\mathbf{X})) = \mathrm{SPPF}(\mathbf{X}) \neq \mathrm{C2PSA}(\mathrm{SPPF}(\mathbf{X})) = \mathbf{F}_{\mathrm{P5}}^{\mathrm{S1}}. \label{eq:ch4_prop_y11}
 \end{align}
-\noindent\textit{Proof and Empirical Verification.} On YOLOv8s, \texttt{SPPFWithBiFormer} keeps the Stage 1 \texttt{SPPF} weights intact and appends $\mathcal{B}_0$, so Eq.~\eqref{eq:ch4_prop_v8} yields zero representational shift ($\Delta \mathbf{F}_{\text{P5}} = \mathbf{0}$) and exact Stage 1 validation parity ($91.88\% \to 91.88\%$ mAP@50 in both \texttt{A5} and \texttt{A6}). On YOLO11s, \texttt{BiFormerBlockLite} replaces the converged Stage 1 \texttt{C2PSA} block at layer 10. Even though $\mathcal{B}_0$ acts as an exact identity map, discarding the learned \texttt{C2PSA} transformation injects an immediate representational discontinuity $\Delta \mathbf{F}_{\text{P5}} = \mathrm{SPPF}(\mathbf{X}) - \mathrm{C2PSA}(\mathrm{SPPF}(\mathbf{X})) \neq \mathbf{0}$ directly into both top-down PAN upsampling (layer 11) and bottom-up N5 concatenation (layer 21). This exact architectural mechanism explains why YOLO11s \texttt{A5} and \texttt{A6} drop identically by \textbf{$-5.49$ pp} mAP@50 ($91.83\% \to 86.34\%$) and \textbf{$-4.68$ pp} mAP@50--95 ($60.83\% \to 56.15\%$) at epoch 0 before recovering during Stage 2 fine-tuning (Table~\ref{tab:ch6_init_epochs}).
+\noindent\textit{Proof and Empirical Verification.} On YOLOv8s, \texttt{SPPFWithBiFormer} keeps the Stage 1 \texttt{SPPF} weights intact and appends $\mathcal{B}_0$, so Eq.~\eqref{eq:ch4_prop_v8} yields zero representational shift ($\Delta \mathbf{F}_{\mathrm{P5}} = \mathbf{0}$) and exact Stage 1 validation parity ($91.88\% \to 91.88\%$ mAP@50 in both \texttt{A5} and \texttt{A6}). On YOLO11s, \texttt{BiFormerBlockLite} replaces the converged Stage 1 \texttt{C2PSA} block at layer 10. Even though $\mathcal{B}_0$ acts as an exact identity map, discarding the learned \texttt{C2PSA} transformation injects an immediate representational discontinuity $\Delta \mathbf{F}_{\mathrm{P5}} = \mathrm{SPPF}(\mathbf{X}) - \mathrm{C2PSA}(\mathrm{SPPF}(\mathbf{X})) \neq \mathbf{0}$ directly into both top-down PAN upsampling (layer 11) and bottom-up N5 concatenation (layer 21). This exact architectural mechanism explains why YOLO11s \texttt{A5} and \texttt{A6} drop identically by $-5.49$ pp mAP@50 ($91.83\% \to 86.34\%$) and $-4.68$ pp mAP@50--95 ($60.83\% \to 56.15\%$) at epoch 0 before recovering during Stage 2 fine-tuning (Table~\ref{tab:ch6_init_epochs}).
 
 Table~\ref{tab:ch4_reconcile} reconciles legacy schematics against the verified runtime code.
 
@@ -390,7 +394,7 @@ Table~\ref{tab:ch4_reconcile} reconciles legacy schematics against the verified 
 \label{tab:ch4_reconcile}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.10}
-\begin{tabular}{|p{2.9cm}|p{4.6cm}|p{5.6cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}p{5.6cm}|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Audit Dimension} & \textbf{Legacy Diagram / Original Notebook} & \textbf{Finalized Five-Class Code \& Schematic} \\
@@ -407,7 +411,7 @@ DDP \& Focal-EIoU & Patched parent process; A6 did not wire criterion & Patches 
 
 \subsection{Auxiliary Phase: Proposed V1 Two-Class Cross-Domain Architecture}
 
-Before scaling to five-class color classification, an auxiliary two-class prototype (\textbf{Proposed V1}, archived in \texttt{SHWD\_V1/}) was trained on \textbf{SHWD}~\cite{shwd_dataset} (7,581 images; 1,517 Test images; \texttt{hat, person}) for 60 epochs across three seeds (42, 1337, 2026) and tested zero-shot on \textbf{HHW}~\cite{hard_hat_workers_mvd} (1,766 Test images). Table~\ref{tab:ch4_v1_vs_v2_design} details the evolution from \textbf{V1} (12 PAN neck RepConv blocks + dual P4/P5 BiFormer) to \textbf{V2} (6 stride-2 RepConv blocks + single P5 BiFormer + color-safe five-class training).
+Before scaling to five-class color classification, an auxiliary two-class prototype (Proposed V1, archived in \texttt{SHWD\_V1/}) was trained on SHWD~\cite{shwd_dataset} (7,581 images; 1,517 Test images; \texttt{hat, person}) for 60 epochs across three seeds (42, 1337, 2026) and tested zero-shot on HHW~\cite{hard_hat_workers_mvd} (1,766 Test images). Table~\ref{tab:ch4_v1_vs_v2_design} details the evolution from V1 (12 PAN neck RepConv blocks + dual P4/P5 BiFormer) to V2 (6 stride-2 RepConv blocks + single P5 BiFormer + color-safe five-class training).
 
 \begin{table}[htbp]
 \centering
@@ -415,7 +419,7 @@ Before scaling to five-class color classification, an auxiliary two-class protot
 \label{tab:ch4_v1_vs_v2_design}
 \resizebox{\textwidth}{!}{%
 \renewcommand{\arraystretch}{1.14}
-\begin{tabular}{|p{3.0cm}|p{5.2cm}|p{5.6cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{5.2cm}|>{\raggedright\arraybackslash}p{5.6cm}|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Design Dimension} & \textbf{Proposed V1 (Auxiliary Cross-Domain)} & \textbf{Proposed V2 (Primary Industrial Five-Class)} \\
@@ -452,7 +456,7 @@ Table~\ref{tab:ch4_impl_plan} summarizes the 15-notebook Kaggle execution plan (
 \label{tab:ch4_impl_plan}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{|c|p{4.7cm}|p{2.6cm}|X|}
+\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{4.7cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Steps} & \textbf{Kaggle Notebook Group} & \textbf{Inputs / Split} & \textbf{Core Task \& Verified Outputs} \\
@@ -470,4 +474,4 @@ Aux & \nolinkurl{SHWD_V1/notebooks/*.ipynb} & SHWD / HHW & 3-seed V1 A0--A4 abla
 
 \section{Ethical Considerations}
 
-Three ethical safeguards govern deployment and reporting: (1) \textbf{Local Privacy Boundary:} Inference runs on-premises inside Docker without cloud video upload or biometric face recognition; operator RBAC is not yet implemented in this prototype, and violation snapshots leave the LAN only when optional Telegram/Zalo tokens are configured in \texttt{.env}. (2) \textbf{Human-in-the-Loop Governance:} Per-class reporting highlights worst-class bare-head recall, and alerts assist safety officers through \texttt{/api/feedback} (\texttt{confirm}, \texttt{false\_positive}, \texttt{edit\_label}) rather than automated payroll penalties. (3) \textbf{Complete Empirical Reporting:} Mixed and negative outcomes (A1 $>$ A6, V1 A4 focal trade-off, B1/B2 drops, OOD headgear false positives, proxy overhead, and pending field SUS scoring) are reported in full.
+Three ethical safeguards govern deployment and reporting: (1) local privacy boundary, where inference runs on-premises inside Docker without cloud video upload or biometric face recognition, operator RBAC is not yet implemented in this prototype, and violation snapshots leave the LAN only when optional Telegram/Zalo tokens are configured in \texttt{.env}; (2) human-in-the-loop governance, where per-class reporting highlights worst-class bare-head recall and alerts assist safety officers through \texttt{/api/feedback} (\texttt{confirm}, \texttt{false\_positive}, \texttt{edit\_label}) rather than automated payroll penalties; and (3) complete empirical reporting, where mixed and negative outcomes (A1 $>$ A6, V1 A4 focal trade-off, B1/B2 drops, OOD headgear false positives, proxy overhead, and pending field SUS scoring) are documented in full.

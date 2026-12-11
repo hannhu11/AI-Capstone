@@ -1,6 +1,7 @@
+\RequirePackage{fix-cm}
 \documentclass[11pt,a4paper,oneside]{report}
 
-\usepackage{fontspec}
+\usepackage[no-math]{fontspec}
 \IfFontExistsTF{Calibri}{\setmainfont{Calibri}}{\IfFontExistsTF{Carlito}{\setmainfont{Carlito}}{\setmainfont{Latin Modern Sans}}}
 \IfFontExistsTF{Calibri}{\setsansfont{Calibri}}{\IfFontExistsTF{Carlito}{\setsansfont{Carlito}}{\setsansfont{Latin Modern Sans}}}
 \IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.84]}{\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont{DejaVu Sans Mono}[Scale=0.82]}{\setmonofont{Latin Modern Mono}[Scale=0.86]}}
@@ -182,9 +183,9 @@
 \begin{document}
 
 % ==============================================================================
-% FRONTMATTER (Roman numerals i, ii, iii, ...)
+% FRONTMATTER (Cover/Title unnumbered Alph anchors; Roman numerals i..xiv)
 % ==============================================================================
-\pagenumbering{roman}
+\pagenumbering{Alph}
 \input{chapters/frontmatter.tex}
 
 % ==============================================================================

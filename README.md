@@ -35,7 +35,7 @@ Monitoring:
    cp .env.example .env
    ```
 2. **Download Model Weights & Thesis Documents (GitHub Releases):**
-   Large binaries (`rep_yolo11s_gdut_a6_deploy.pt`, `Capstone_Thesis_Report.pdf`, and `Capstone_Thesis_Report.docx`) are published under **GitHub Releases (`v3.8.1`)**:
+   Large binaries (`rep_yolo11s_gdut_a6_deploy.pt`, `Capstone_Thesis_Report.pdf`, and `Capstone_Thesis_Report.docx`) are published under **GitHub Releases (`v3.8.4`)**:
    - Place `rep_yolo11s_gdut_a6_deploy.pt` at `Output/GDUT_Bộ số 1_stage2-full-train-run-a6/deploy_weights/rep_yolo11s_gdut_a6_deploy.pt` (or set `MODEL_PATH` in `.env`).
    - A sample 1080p construction test video is already included at `video_test/construction_site_workers_1080p.mp4` (`12.0 MB`) so you can run the dashboard immediately.
 3. **Run with Docker Compose (6-Container Stack):**
@@ -68,7 +68,7 @@ Monitoring:
   - **Proposed V2 `A6 (YOLO11s)`:** **`88.94% mAP@50` / `58.08% mAP@50-95`** (`87.08%` macro F1, `9,476,783` fused parameters, `15.207 ms` T4 FP32 median), outperforming reproduced **`B1: YOLO11n-DCRCF`** (`84.85% / 54.77%`, `+4.09 / +3.31 pp`) and **`B2: YOLOv8s-DWR-ASPP-NWD`** (`87.51% / 56.59%`, `+1.43 / +1.50 pp` unrounded, `-41.8%` parameters, `-32.1%` T4 latency).
   - Internally across `A0–A6`, **`A1` (color-safe HardAug + `mixup=0.1`)** peaks at **`89.76% / 59.08%`** test mAP.
 - **Auxiliary Cross-Domain Track (`SHWD_V1/`, 3 Seeds `42, 1337, 2026`):** See [`SHWD_V1/README.md`](SHWD_V1/README.md). `V1 A2 (Edge)` achieves `94.30 ± 0.36%` SHWD mAP@50 (`13.55 ± 0.23 ms` T4 FP16, `p = 0.0386` vs. `V1 A1`) and `95.78 ± 0.07%` zero-shot HHW mAP@50 (`56.48 ± 0.42%` mAP@50-95).
-- **Datasets & 15 Public Kaggle Notebooks:** See [`DATASET_AND_KAGGLE_LINKS.md`](DATASET_AND_KAGGLE_LINKS.md) and `notebooks/gdut_official_kaggle/`.
+- **Datasets, 15 Public Kaggle Notebooks & 6-Generation Backbone Screening:** See [`DATASET_AND_KAGGLE_LINKS.md`](DATASET_AND_KAGGLE_LINKS.md), `notebooks/gdut_official_kaggle/`, `notebooks/sandbox_backbone_comparison/`, and `Output/sandbox_backbone_comparison/`.
 
 ### B. Full-Test (1,587 Images, 9,574 Boxes) Precision Parity & Class-Agnostic NMS Verification
 - **Precision Parity & cuDNN 8.7.0 Runtime Guard (`gdut_a6_fulltest_amp_parity_1587.json`):**

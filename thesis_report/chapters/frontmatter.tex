@@ -58,6 +58,7 @@ Course Code & AIP491 -- Capstone Project (Artificial Intelligence) \\
 % TITLE PAGE
 % ==============================================================================
 \begin{titlepage}
+\setcounter{page}{2}
 \thispagestyle{empty}
 \begin{center}
   \vspace*{0.4cm}
@@ -93,6 +94,7 @@ Course Code & AIP491 -- Capstone Project (Artificial Intelligence) \\
 % CAPSTONE PROJECT TASK ASSIGNMENT
 % ==============================================================================
 \clearpage
+\pagenumbering{roman}
 \section*{Capstone Project Task Assignment}
 \addcontentsline{toc}{chapter}{Capstone Project Task Assignment}
 
@@ -195,7 +197,7 @@ We also thank the Department of Artificial Intelligence and the faculty reviewer
 
 Table~\ref{tab:acronyms} summarizes the domain-specific terminology, architectural modules, evaluation metrics, and systems engineering acronyms referenced consistently throughout this report.
 
-\begin{longtable}{|>{\bfseries\raggedright\arraybackslash}p{3.8cm}|p{11.0cm}|}
+\begin{longtable}{|>{\bfseries\raggedright\arraybackslash}p{3.8cm}|>{\raggedright\arraybackslash}p{11.0cm}|}
 \caption{Definitions and Acronyms Used Throughout the Capstone Project Document.}
 \label{tab:acronyms} \\
 \hline
@@ -237,7 +239,7 @@ FPS & Frames Per Second real-time video inference throughput. \\ \hline
 FSM & Finite State Machine (used for symmetrical violation debouncing, $K=8$ frames). \\ \hline
 GDUT-HWD & Guangdong University of Technology Hardhat Wearing Detection dataset (3,174 original / 3,168 deduplicated images, 5 classes: \texttt{blue, white, yellow, red, none}). \\ \hline
 GFLOPs & Giga Floating-Point Operations per forward pass ($10^9$ FLOPs). \\ \hline
-HardAug & Offline color-preserving hard-case augmentation pipeline built with Albumentations (\nolinkurl{hsv_h=0, hsv_s=0}). \\ \hline
+HardAug & Offline color-preserving hard-case augmentation pipeline built with Albumentations (\texttt{hsv\_h=0, hsv\_s=0}). \\ \hline
 IoU & Intersection over Union spatial overlap ratio between predicted and ground-truth boxes. \\ \hline
 MJPEG & Motion JPEG HTTP multipart real-time video streaming protocol (\texttt{/video\_feed}). \\ \hline
 NMS & Non-Maximum Suppression post-processing operator removing overlapping duplicate boxes. \\ \hline
@@ -281,7 +283,7 @@ VRAM & Video Random Access Memory allocated on GPU hardware. \\ \hline
 
 Automated monitoring of safety helmet compliance and helmet color classification on construction sites helps prevent head injuries while supporting role-based supervision, where helmet colors distinguish engineers, general workers, supervisors, and safety officers. Manual CCTV inspection degrades quickly under operator fatigue, whereas many existing helmet detectors remain limited to binary detection, overlook cross-split image duplicates, or stop at offline notebooks without edge deployment.
 
-This project develops an end-to-end helmet detection and edge surveillance system spanning an auxiliary two-class cross-domain study on the SHWD and Hard Hat Workers (HHW) benchmarks and a primary five-class benchmark on deduplicated GDUT-HWD (blue, white, yellow, red, and bare head). Exact RGB pixel hashing removes six cross-split duplicates from the training pool while keeping all 1,587 official test images untouched, paired with hue- and saturation-locked augmentation to preserve helmet colors. Under a matched five-class fine-tuning protocol, the proposed Rep-YOLO11s architecture (A6) achieves 88.94\% mAP@50 and 58.08\% mAP@50--95 on the GDUT-HWD test set with 9.48M deployed parameters and 15.21 ms inference latency on a Tesla T4 GPU, outperforming reproduced baselines YOLO11n-DCRCF (84.85\% mAP@50) and YOLOv8s-DWR-ASPP-NWD (87.51\% mAP@50) while requiring 41.8\% fewer parameters and 32.1\% lower latency than the latter. Internal ablations also show that color-preserving augmentation with mixup (A1) reaches 89.76\% mAP@50, and three-seed cross-domain trials confirm that neck structural re-parameterization accelerates FP16 inference and stabilizes zero-shot transfer.
+This project develops an end-to-end helmet detection and edge surveillance system spanning an auxiliary two-class cross-domain study on the SHWD and Hard Hat Workers (HHW) benchmarks and a primary five-class benchmark on deduplicated GDUT-HWD (blue, white, yellow, red, and bare head). Exact RGB pixel hashing removes six cross-split duplicates from the training pool while keeping all 1,587 official test images untouched, paired with hue- and saturation-locked augmentation to preserve helmet colors. Controlled six-generation Stage 1 backbone screening across YOLOv8s--YOLO26s establishes YOLO11s and YOLOv8s as the primary and secondary backbones for balanced accuracy, latency, and cross-domain bare-head generalization. Under a matched five-class fine-tuning protocol, the proposed Rep-YOLO11s architecture (A6) achieves 88.94\% mAP@50 and 58.08\% mAP@50--95 on the GDUT-HWD test set with 9.48M deployed parameters and 15.21 ms inference latency on a Tesla T4 GPU, outperforming reproduced baselines YOLO11n-DCRCF (84.85\% mAP@50) and YOLOv8s-DWR-ASPP-NWD (87.51\% mAP@50) while requiring 41.8\% fewer parameters and 32.1\% lower latency than the latter. Internal ablations also show that color-preserving augmentation with mixup (A1) reaches 89.76\% mAP@50, and three-seed cross-domain trials confirm that neck structural re-parameterization accelerates FP16 inference and stabilizes zero-shot transfer.
 
 To validate practical deployment, the trained detector is integrated into a containerized Video Management System (AEGIS-CCTV Edge VMS) featuring class-agnostic non-maximum suppression, non-biometric upper-torso re-identification, temporal violation debouncing, and Prometheus/Grafana telemetry. On an RTX 3050 laptop GPU, structural re-parameterization fusion removes 300,992 parameters with zero full-test mAP@50 drift and speeds up AMP FP16 inference by 13.8\%. Full-test 1,587-image evaluation verifies that the production TF32 FP32 runtime preserves strict FP32 accuracy ($\Delta = -0.004$ pp mAP@50, zero instability spikes) while a runtime cuDNN 8.7.0 guard prevents stochastic FP16 convolution overflow, and class-agnostic NMS eliminates all 169 overlapping cross-class duplicate pairs while cutting background false positives by 17.49\%. The end-to-end 1080p pipeline with re-identification operates at 65.7 FPS, sustains above 25 FPS per stream for two concurrent 1080p cameras, maintains zero VRAM drift across 3,000 continuous frames, and handles concurrent API load with 0.0\% HTTP errors.
 

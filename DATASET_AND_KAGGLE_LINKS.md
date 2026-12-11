@@ -26,7 +26,7 @@ All 15 notebooks below are publicly accessible on Kaggle (authored by Nguyen Van
 | 4 | Stage 2 Evaluation: A0 (Stage 1 Reference) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a0 |
 | 5 | Stage 2 Training: A1 (Color-Safe HardAug + Mixup) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a1 |
 | 6 | Stage 2 Training: A2 (+ CoordConv Stem) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a2 |
-| 7 | Stage 2 Training: A3 (+ 7× Stride-2 RepConv) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a3 |
+| 7 | Stage 2 Training: A3 (+ Stride-2 RepConv: 6× YOLO11s / 7× YOLOv8s) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a3 |
 | 8 | Stage 2 Training: A4 (+ Focal-EIoU Loss) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a4 |
 | 9 | Stage 2 Training: A5 (+ BiFormerBlockLite at P5) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a5 |
 | 10 | Stage 2 Training: A6 (Full Architecture) | https://www.kaggle.com/code/nvthanh2004/gdut-stage2-ablation-setup-full-train-run-a6 |
@@ -51,9 +51,23 @@ To keep the preliminary two-class study separate from the primary five-class GDU
 
 ---
 
-## 4. Source Code, Model Weights, and Sample Test Video
+## 4. Controlled Multi-Generation Backbone Screening (`Output/sandbox_backbone_comparison/`)
+
+To support the six-generation Stage 1 stock backbone comparison on GDUT-HWD (`YOLOv8s` through `YOLO26s`, manifest `ce2a883e`, 24/24 matched `args.yaml`; Table VI.1 in the report) and the supplementary `YOLO26s` evaluation on SHWD and zero-shot HHW (Table VI.12), the two runnable notebooks, raw CSV tables, and SHA-256 audit manifest are published directly inside the public GitHub repository and `Others/Source_Code.zip`:
+
+- `notebooks/sandbox_backbone_comparison/sandbox_gdut_v2_stage1_latest_backbones.ipynb` (6-generation GDUT-HWD Stage 1 stock backbone screening)
+- `notebooks/sandbox_backbone_comparison/sandbox_shwd_v1_latest_backbones.ipynb` (controlled `YOLO26s` SHWD and zero-shot HHW evaluation)
+- `Output/sandbox_backbone_comparison/gdut_v2_stage1/sandbox_gdut_v2_stage1_comparison.csv`
+- `Output/sandbox_backbone_comparison/shwd_v1_ext/sandbox_shwd_v1_with_yolo26s.csv`
+- `Output/sandbox_backbone_comparison/shwd_v1_ext/sandbox_shwd_v1_hhw_with_yolo26s.csv`
+- `Output/sandbox_backbone_comparison/sandbox_backbone_audit_report.json`
+- **Public GitHub Directory:** https://github.com/hannhu11/AI-Capstone/tree/main/Output/sandbox_backbone_comparison
+
+---
+
+## 5. Source Code, Model Weights, and Sample Test Video
 
 - **Public GitHub Repository:** https://github.com/hannhu11/AI-Capstone
-- **GitHub Release Assets (`v3.8.1`):** https://github.com/hannhu11/AI-Capstone/releases/tag/v3.8.1
+- **GitHub Release Assets (`v3.8.4`):** https://github.com/hannhu11/AI-Capstone/releases/tag/v3.8.4
 - **Deployed Model Weights:** `Others/Model_Weights_RepYOLO11s_GDUT_A6.zip` (contains fused `rep_yolo11s_gdut_a6_deploy.pt` ready for `AEGIS-CCTV Edge VMS`).
 - **Sample Construction Test Video:** `video_test/construction_site_workers_1080p.mp4` (`1920x1080`, `12.01 MB`, `4,548` frames) is included directly inside `Others/Source_Code.zip` and the GitHub repository so the VMS application can be run immediately after unpacking.

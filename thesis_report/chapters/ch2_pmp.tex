@@ -79,7 +79,7 @@ The 14-week schedule was organized into four overlapping sprints aligned with AI
 \endfoot
 1.1 & Problem Framing \& Lit. Review & Proposal approval, literature matrix (25+ papers), selection of B1 (Zhao 2025) and B2 (Song 2024). & Nhu, Thanh, Dung & Weeks 1--2 (S1) \\ \hline
 1.2 & GDUT-HWD Deduplication & Exact VOC-to-YOLO converter, SHA-256 pixel duplicate audit (6 \texttt{trainval} duplicates removed), \nolinkurl{dataset_manifest.json}. & Thanh & Weeks 2--3 (S1) \\ \hline
-1.3 & Color-Preserving HardAug & Offline Albumentations pipeline (\nolinkurl{hsv_h=0, hsv_s=0}) generating 1,265 augmented images (2,530 Stage 2 total). & Thanh & Week 3 (S1) \\ \hline
+1.3 & Color-Preserving HardAug & Offline Albumentations pipeline (\texttt{hsv\_h=0, hsv\_s=0}) generating 1,265 augmented images (2,530 Stage 2 total). & Thanh & Week 3 (S1) \\ \hline
 2.1 & Stage 1 Backbone Training & Stock YOLOv8s and YOLO11s on 1,265 base GDUT images (\texttt{lr0=0.0003}, \texttt{seed=3407}); A0 baseline. & Thanh & Weeks 4--5 (S2) \\ \hline
 2.2 & SOTA Reproduction (B1, B2) & Unified \texttt{ce2a883e} reproduction of YOLO11n-DCRCF and YOLOv8s-DWR-ASPP-NWD on GDUT Val (316) and Test (1,587). & Thanh & Weeks 5--6 (S2) \\ \hline
 2.3 & Auxiliary Benchmark (\texttt{SHWD\_V1}) & Three-seed binary SHWD ablations (A0--A4), controlled YOLO baselines, and zero-shot HHW evaluation. & Nhu & Weeks 6--8 (S2--3) \\ \hline
@@ -132,7 +132,7 @@ Quality assurance was applied across both the experimental pipeline and the edge
 
 \subsection{Budget and Funding}
 
-Project \textbf{FA26AI16} required no external funding by combining Kaggle cloud GPUs, personal edge hardware, and open-source tools (Table~\ref{tab:ch2_budget}).
+Project FA26AI16 required no external funding by combining Kaggle cloud GPUs, personal edge hardware, and open-source tools (Table~\ref{tab:ch2_budget}).
 
 \begin{table}[htbp]
 \centering
@@ -147,7 +147,7 @@ Project \textbf{FA26AI16} required no external funding by combining Kaggle cloud
 \hline
 Cloud GPU Training (Kaggle) & Dual NVIDIA Tesla T4 (2$\times$16 GB VRAM, 30 hrs/wk) & \$0 USD & Executed all 15 official GDUT-HWD runs (\texttt{nvthanh2004}) plus 3-seed \texttt{SHWD\_V1} runs. \\
 \hline
-Local Edge Workstation & NVIDIA RTX 3050 Laptop (4 GB VRAM), Windows 11, Docker & Existing hardware & Hosted \textbf{AEGIS-CCTV Edge VMS v3.0}, Docker simulation, optimization, and load tests. \\
+Local Edge Workstation & NVIDIA RTX 3050 Laptop (4 GB VRAM), Windows 11, Docker & Existing hardware & Hosted AEGIS-CCTV Edge VMS v3.0, Docker simulation, optimization, and load tests. \\
 \hline
 Software \& MLOps Stack & PyTorch, Ultralytics, Albumentations, FastAPI, Docker, GitHub Actions, LuaLaTeX & \$0 USD & Open-source and free academic tooling; zero proprietary SaaS fees. \\
 \hline

@@ -11,10 +11,10 @@
 \section{Kaggle Notebook Catalog and Repository Structure}
 \label{app:kaggle_catalog}
 
-Table~\ref{tab:app_kaggle_thanh} lists the \textbf{15 public Kaggle notebooks} developed by the project team for the five-class GDUT-HWD experiments and hosted on Kaggle under the team workspace (\texttt{nvthanh2004}). The suite covers dataset preparation, Stage 1 pretraining, Stage 2 configurations A0--A6, final 1,587-image test evaluation, and matched baseline comparisons (Stage 1 YOLO11n, B1: YOLO11n-DCRCF, B2: YOLOv8s-DWR-ASPP-NWD, and direct B1/B2 vs.\ A6 evaluation). All notebook and dataset links are also indexed in \nolinkurl{DATASET_AND_KAGGLE_LINKS.md}, while auxiliary two-class cross-domain experiments are archived separately in four notebooks and CSV outputs under \texttt{SHWD\_V1/}.
+Table~\ref{tab:app_kaggle_thanh} lists the 15 public Kaggle notebooks developed by the project team for the five-class GDUT-HWD experiments and hosted on Kaggle under the team workspace (\texttt{nvthanh2004}). The suite covers dataset preparation, Stage 1 pretraining, Stage 2 configurations A0--A6, final 1,587-image test evaluation, and matched baseline comparisons (Stage 1 YOLO11n, B1: YOLO11n-DCRCF, B2: YOLOv8s-DWR-ASPP-NWD, and direct B1/B2 vs.\ A6 evaluation). All notebook and dataset links are also indexed in \nolinkurl{DATASET_AND_KAGGLE_LINKS.md}, while auxiliary two-class cross-domain experiments are archived separately in four notebooks and CSV outputs under \texttt{SHWD\_V1/}.
 
-\begingroup\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|c|p{3.4cm}|p{10.3cm}|}
+\begingroup\scriptsize\setlength{\tabcolsep}{4pt}\setlength{\LTpre}{3pt}\setlength{\LTpost}{3pt}\renewcommand{\arraystretch}{0.92}
+\begin{longtable}{|c|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{10.3cm}|}
 \caption{Public Kaggle Notebooks for the Five-Class GDUT-HWD Experiments.}
 \label{tab:app_kaggle_thanh} \\
 \hline
@@ -47,7 +47,9 @@ Table~\ref{tab:app_kaggle_thanh} lists the \textbf{15 public Kaggle notebooks} d
 \end{longtable}
 \endgroup
 
-\begin{lstlisting}[basicstyle=\fontsize{7pt}{8pt}\selectfont\ttfamily, aboveskip=2pt, belowskip=2pt, caption={Standardized Project Repository Layout (\texttt{capstone AI/}, v3.0 Enterprise Stack).}, label={lst:app_repo_tree}]
+\vspace{-6pt}\noindent\footnotesize\textit{Controlled Reference Runs:} Beyond the 15 official \texttt{nvthanh2004} notebooks above, the four Stage 1 stock backbone comparisons (YOLOv9s, YOLOv10s, YOLO12s, YOLO26s on \texttt{ce2a883e}, 24/24 matched \texttt{args.yaml}; Table~\ref{tab:ch6_backbone_selection}) and the controlled YOLO26s SHWD/HHW run (Table~\ref{tab:ch6_v1_shwd_hhw}) are archived with raw CSVs and SHA-256 audit manifests in \nolinkurl{Output/sandbox_backbone_comparison/} (\nolinkurl{sandbox_backbone_audit_report.json}).\normalsize
+
+\begin{lstlisting}[basicstyle=\fontsize{6.6pt}{7.3pt}\selectfont\ttfamily, aboveskip=1pt, belowskip=1pt, caption={Standardized Project Repository Layout (\texttt{capstone AI/}, v3.0 Enterprise Stack).}, label={lst:app_repo_tree}]
 capstone AI/
 |-- .github/workflows/ci.yml               # CI: ruff (E9,F63,F7,F82) + compileall + 95 CI pytest + Docker/Gateway
 |-- README.md / DATASET_AND_KAGGLE_LINKS.md
@@ -78,7 +80,7 @@ capstone AI/
 
 Table~\ref{tab:app_rest_api} groups the core application routes implemented across \texttt{src/web/app.py} (26 grouped rows covering all 42 application HTTP routes plus WebSocket \texttt{/ws/webcam}) and verified via FastAPI \texttt{TestClient} integration tests.
 
-\begingroup\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.06}
+\begingroup\scriptsize\setlength{\tabcolsep}{4pt}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}\renewcommand{\arraystretch}{0.98}
 \begin{longtable}{|>{\centering\arraybackslash}p{1.4cm}|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{1.7cm}|>{\raggedright\arraybackslash}p{5.8cm}|}
 \caption{Verified HTTP \& WebSocket API Specification of AEGIS-CCTV Edge VMS v3.0 (\texttt{src/web/app.py}).}
 \label{tab:app_rest_api} \\
@@ -169,13 +171,14 @@ services:
       retries: 3
 \end{lstlisting}
 
+\clearpage
 \begin{table}[H]
 \centering
 \caption{Six-Microservice Docker Stack Summary (\nolinkurl{docker-compose.enterprise.yml}, isolated \texttt{aegis-net}).}
 \label{tab:app_enterprise_stack}
 \scriptsize\setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{|p{2.9cm}|p{2.9cm}|p{2.3cm}|X|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Service} & \textbf{Base / Dockerfile} & \textbf{Port / Scope} & \textbf{Role \& Verified Resource / Safety Controls} \\
@@ -189,7 +192,6 @@ services:
 \end{tabularx}
 \end{table}
 
-\clearpage
 \begin{lstlisting}[basicstyle=\fontsize{6.8pt}{7.6pt}\selectfont\ttfamily, aboveskip=1pt, belowskip=1pt, caption={Automated GitHub Actions CI/CD Pipeline (\nolinkurl{.github/workflows/ci.yml}).}, label={lst:app_ci}]
 name: Capstone AI CI/CD Pipeline
 on:
