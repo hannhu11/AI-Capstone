@@ -11,6 +11,8 @@ kaggle.json
 *.engine
 *.mp4
 !video_test/construction_site_workers_1080p.mp4
+video_test/raw_campus_*.mp4
+Output/campus_raw_eval/
 *.avi
 *.zip
 *.db
@@ -20,7 +22,6 @@ AAIML 2027/
 snapshots/*.jpg
 snapshots/*.png
 !snapshots/.gitkeep
-!docs/ui_screenshots/*.png
 
 # Runtime generated alert logs & caches
 Output/alerts/

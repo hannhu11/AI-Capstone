@@ -47,7 +47,7 @@ Table~\ref{tab:app_kaggle_thanh} lists the 15 public Kaggle notebooks developed 
 \end{longtable}
 \endgroup
 
-\vspace{-6pt}\noindent\footnotesize\textit{Controlled Runs \& Checksums:} Stage 1 backbone comparisons (YOLOv9s--YOLO26s; Table~\ref{tab:ch6_backbone_selection}) and YOLO26s SHWD/HHW (Table~\ref{tab:ch6_v1_shwd_hhw}) are archived in \nolinkurl{Output/sandbox_backbone_comparison/}. SHA-256 prefixes: manifest \texttt{ce2a883e}, A6 \texttt{best.pt} \texttt{21866da3}, deploy \texttt{d422dd1d}.\normalsize
+\vspace{-6pt}\noindent\scriptsize\textit{Supplementary Backbone Notebooks \& Checksums:} Stage 1 (Table~\ref{tab:ch6_backbone_selection}): \url{https://www.kaggle.com/code/tundng111/sandbox-gdut-v2-stage1-latest-backbones}; SHWD/HHW \texttt{YOLO26s} (Table~\ref{tab:ch6_v1_shwd_hhw}): \url{https://www.kaggle.com/code/dngtrnphmtunse183674/sandbox-shwd-v1-latest-backbones}. SHA-256 prefixes: manifest \texttt{ce2a883e}, A6 \texttt{best.pt} \texttt{21866da3}, deploy \texttt{d422dd1d}.\normalsize
 
 \begin{lstlisting}[basicstyle=\fontsize{6.6pt}{7.3pt}\selectfont\ttfamily, aboveskip=1pt, belowskip=1pt, caption={Standardized Project Repository Layout (\texttt{capstone AI/}, v3.0 Enterprise Stack).}, label={lst:app_repo_tree}]
 capstone AI/
@@ -59,7 +59,6 @@ capstone AI/
 |-- Dockerfile / Dockerfile.gateway        # GPU inference image & slim Gateway image
 |-- docker-compose.enterprise.yml          # 6-microservice stack (nginx, gateway, ai, postgres, prom, grafana)
 |-- docker-compose.edge-simulation.yml     # Single-node Edge profile (4 vCPU, 6144M RAM, CUDA)
-|-- docs/UAT_SURVEY_TEMPLATE_AND_SUS_PROTOCOL.md
 |-- src/
 |   |-- config.py                          # Environment-driven configuration loader
 |   |-- alerting/{alert_manager,telegram_bot,zalo_bot}.py

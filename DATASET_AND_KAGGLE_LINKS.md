@@ -51,23 +51,22 @@ To keep the preliminary two-class study separate from the primary five-class GDU
 
 ---
 
-## 4. Controlled Multi-Generation Backbone Screening (`Output/sandbox_backbone_comparison/`)
+## 4. Supplementary Multi-Generation Backbone Comparisons
 
-To support the six-generation Stage 1 stock backbone comparison on GDUT-HWD (`YOLOv8s` through `YOLO26s`, manifest `ce2a883e`, 24/24 matched `args.yaml`; Table VI.1 in the report) and the supplementary `YOLO26s` evaluation on SHWD and zero-shot HHW (Table VI.12), the two runnable notebooks, raw CSV tables, and SHA-256 audit manifest are published directly inside the public GitHub repository and `Others/Source_Code.zip`:
+To support the six-generation Stage 1 stock backbone screening on GDUT-HWD (`YOLOv8s` through `YOLO26s`; Table VI.1 in the report) and the supplementary `YOLO26s` evaluation on SHWD and zero-shot HHW (Table VI.12), both public Kaggle notebooks and their exported CSV result tables are accessible online and archived inside `Others/Source_Code.zip` and the GitHub repository:
 
-- `notebooks/sandbox_backbone_comparison/sandbox_gdut_v2_stage1_latest_backbones.ipynb` (6-generation GDUT-HWD Stage 1 stock backbone screening)
-- `notebooks/sandbox_backbone_comparison/sandbox_shwd_v1_latest_backbones.ipynb` (controlled `YOLO26s` SHWD and zero-shot HHW evaluation)
-- `Output/sandbox_backbone_comparison/gdut_v2_stage1/sandbox_gdut_v2_stage1_comparison.csv`
-- `Output/sandbox_backbone_comparison/shwd_v1_ext/sandbox_shwd_v1_with_yolo26s.csv`
-- `Output/sandbox_backbone_comparison/shwd_v1_ext/sandbox_shwd_v1_hhw_with_yolo26s.csv`
-- `Output/sandbox_backbone_comparison/sandbox_backbone_audit_report.json`
-- **Public GitHub Directory:** https://github.com/hannhu11/AI-Capstone/tree/main/Output/sandbox_backbone_comparison
+| Experiment | Public Kaggle URL | Archived Repository Path |
+|---|---|---|
+| Six-Generation GDUT-HWD Stage 1 Backbone Screening (`YOLOv8s`–`YOLO26s`) | https://www.kaggle.com/code/tundng111/sandbox-gdut-v2-stage1-latest-backbones | `notebooks/sandbox_backbone_comparison/sandbox_gdut_v2_stage1_latest_backbones.ipynb` |
+| Supplementary `YOLO26s` Evaluation on SHWD & Zero-Shot HHW | https://www.kaggle.com/code/dngtrnphmtunse183674/sandbox-shwd-v1-latest-backbones | `notebooks/sandbox_backbone_comparison/sandbox_shwd_v1_latest_backbones.ipynb` |
+| GDUT-HWD Six-Generation Comparison Table (CSV) | https://github.com/hannhu11/AI-Capstone/tree/main/Output/sandbox_backbone_comparison | `Output/sandbox_backbone_comparison/gdut_v2_stage1/sandbox_gdut_v2_stage1_comparison.csv` |
+| SHWD & Zero-Shot HHW `YOLO26s` Tables (CSV) | https://github.com/hannhu11/AI-Capstone/tree/main/Output/sandbox_backbone_comparison | `Output/sandbox_backbone_comparison/shwd_v1_ext/sandbox_shwd_v1_with_yolo26s.csv` and `sandbox_shwd_v1_hhw_with_yolo26s.csv` |
 
 ---
 
 ## 5. Source Code, Model Weights, and Sample Test Video
 
 - **Public GitHub Repository:** https://github.com/hannhu11/AI-Capstone
-- **GitHub Release Assets (`v3.8.5`):** https://github.com/hannhu11/AI-Capstone/releases/tag/v3.8.5
+- **GitHub Release Assets (`v3.8.6`):** https://github.com/hannhu11/AI-Capstone/releases/tag/v3.8.6
 - **Deployed Model Weights:** `Others/Model_Weights_RepYOLO11s_GDUT_A6.zip` (contains fused `rep_yolo11s_gdut_a6_deploy.pt` ready for `AEGIS-CCTV Edge VMS`).
 - **Sample Construction Test Video:** `video_test/construction_site_workers_1080p.mp4` (`1920x1080`, `12.01 MB`, `4,548` frames) is included directly inside `Others/Source_Code.zip` and the GitHub repository so the VMS application can be run immediately after unpacking.
