@@ -240,22 +240,21 @@ Table~\ref{tab:ch6_init_epochs} and Figure~\ref{fig:ch6_init_epochs} confirm tha
 \label{tab:ch6_perclass_a6}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.10}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{|l|r|r|r|r|r|r|r|}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{1.8cm}|>{\raggedleft\arraybackslash}p{2.1cm}|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|}
 \hline
 \rowcolor{slatehdr}
-\textbf{Class} & \textbf{Test Boxes} & \multicolumn{3}{c|}{\textbf{YOLO11s A6 (\%)}} & \multicolumn{3}{c|}{\textbf{YOLOv8s A6 (\%)}} \\
-\cline{3-8}
+ &  & \multicolumn{3}{c|}{\textbf{YOLO11s A6 (\%)}} & \multicolumn{3}{c|}{\textbf{YOLOv8s A6 (\%)}} \\
+\hhline{|>{\arrayrulecolor{slatehdr}}->{\arrayrulecolor{black}}|>{\arrayrulecolor{slatehdr}}->{\arrayrulecolor{black}}|-|-|-|-|-|-|}
 \rowcolor{slatehdr}
-& & \textbf{Recall} & \textbf{AP@50} & \textbf{AP@50--95} & \textbf{Recall} & \textbf{AP@50} & \textbf{AP@50--95} \\
+\multirow{-2}{*}{\textbf{Class}} & \multirow{-2}{*}{\textbf{Test Boxes}} & \multicolumn{1}{c|}{\textbf{Recall}} & \multicolumn{1}{c|}{\textbf{AP@50}} & \multicolumn{1}{c|}{\textbf{AP@50--95}} & \multicolumn{1}{c|}{\textbf{Recall}} & \multicolumn{1}{c|}{\textbf{AP@50}} & \multicolumn{1}{c|}{\textbf{AP@50--95}} \\
 \hline
 \texttt{blue}   & 1,361 & 86.6 & \textbf{89.8} & \textbf{59.4} & 83.3 & 89.3 & 58.8 \\ \hline
 \texttt{white}  & 1,968 & 86.6 & 89.1 & 59.5 & \textbf{86.9} & \textbf{90.4} & \textbf{59.6} \\ \hline
 \texttt{yellow} & 1,962 & \textbf{88.2} & \textbf{92.7} & \textbf{60.7} & 87.8 & 92.4 & 60.6 \\ \hline
 \texttt{red}    & 2,083 & \textbf{82.7} & \textbf{88.6} & \textbf{57.4} & 80.1 & 86.3 & 56.0 \\ \hline
 \texttt{none}   & 2,200 & \textbf{77.3} & \textbf{84.6} & \textbf{53.4} & 75.1 & 83.5 & 51.8 \\ \hline
-\end{tabular}}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[htbp]

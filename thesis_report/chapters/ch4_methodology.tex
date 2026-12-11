@@ -75,7 +75,7 @@ Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \mathrm{RGB}$ vi
 \label{tab:ch4_split_stats}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{|l|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedleft\arraybackslash}p{2.35cm}|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}X|>{\raggedleft\arraybackslash}p{2.25cm}|}
 \hline
 \rowcolor{slatehdr}
 \textbf{Split} & \textbf{Base Images} & \textbf{\texttt{blue}} & \textbf{\texttt{white}} & \textbf{\texttt{yellow}} & \textbf{\texttt{red}} & \textbf{\texttt{none}} & \textbf{Total Boxes} \\
@@ -97,7 +97,7 @@ Decoding every image to raw RGB bytes and hashing $(W, H) \Vert \mathrm{RGB}$ vi
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.54\textwidth]{figures/gdut_labels_dist.jpg}
-\caption[Ultralytics Spatial Geometry Summary (\texttt{labels.jpg}) of the GDUT-HWD Stage 2 Training Set]{Ultralytics spatial geometry summary (\texttt{labels.jpg}) of the Stage 2 training set (2,530 images, 15,004 boxes retained after \nolinkurl{min_visibility=0.20}), highlighting small box concentration $(w,h < 0.10)$.}
+\caption[Ultralytics Spatial Geometry Summary of the GDUT-HWD Stage 2 Training Set]{Ultralytics spatial geometry summary of the Stage 2 training set (2,530 images, 15,004 boxes retained after \nolinkurl{min_visibility=0.20}), highlighting small box concentration $(w,h < 0.10)$.}
 \label{fig:ch4_labels_geom}
 \end{figure}
 
